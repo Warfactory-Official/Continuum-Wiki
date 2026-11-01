@@ -18,7 +18,7 @@ Tables for fuel reprocessing, breeding, waste decay, particle exposure and the c
 ## purex
 
 Generic schema, no extra fields. The player selects a recipe; PUREX saves its `name`. Its power buffer is sized from
-the selected recipe (`power` × 100).
+the selected recipe (`power` × 100, at least 1,000,000 HE).
 
 ```json title="data/hbm/recipe/purex/watznaqadah.json (HBM)"
 {
@@ -103,6 +103,9 @@ and gaseous waste.
 Every tick each slot rolls a 1 in N chance, N = decay time ÷ `divisor`. The decay times come from the config, as in
 1.7: long is 3 hours (15 hours in 528 mode, 15 minutes with LBSM's shorter decay), short is 15 minutes (3 hours in 528
 mode, 3 minutes with LBSM). The input matches by item and data; the first row for an item (recipe-id order) is used.
+
+A conversion replaces the whole slot with `output`. `liquid` and `gas` go into the drum's two tanks; what does not
+fit becomes radiation.
 
 ## exposure_chamber
 

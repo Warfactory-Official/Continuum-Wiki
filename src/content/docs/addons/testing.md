@@ -36,20 +36,25 @@ public final class SpaceGameTests {
 | `GameTests.suite(namespace)` | a suite; test ids are `<namespace>:<name>` |
 | `suite.function(name, timeoutTicks, () -> body)` | declares a test; `body` is a `Consumer<GameTestHelper>` |
 | `suite.function(name, timeoutTicks, padding, () -> body)` | the same with `padding` blocks of free space around its plot (for large structures) |
+| `suite.function(name, timeoutTicks, padding, structure, skyAccess, () -> body)` | starts from a structure template instead of the empty one |
+| `suite.function(name, timeoutTicks, padding, structure, skyAccess, environment, () -> body)` | the same in a named test environment |
+
+On 1.21.1 and 1.20.1 your mod must ship the empty test structures (`data/<namespace>/structure/empty.nbt`,
+`empty_80.nbt`, `empty_152.nbt`, `empty_184.nbt`), or the run fails with "Missing test structure". Copy NTM: Space's.
 
 Keep every test class in your GameTest package (the one `golem.build.releaseJar.testPackages` names; classes whose name
-contains `GameTest` are dropped wherever they are). The uploaded jar leaves them out, and the `release-jar` task fails if
-any shipped class still names one. So never initialise or register a suite from your entry or `@Mod` class: the
+contains `GameTest` or `HarnessQueries` are dropped wherever they are). The uploaded jar leaves them out, and the
+`releaseJar` task fails if any shipped class still names one. So never initialise or register a suite from your entry or `@Mod` class: the
 registrations sit in the test package too, where the loaders find them by annotation or entrypoint.
 
-A test whose entity leaves its plot (a rocket in flight) needs the chunks it moves through kept loaded:
-`GameTests.holdChunks(helper, minX, maxX, minZ, maxZ)` holds them, relative to the test's origin, until the returned
-`Runnable` runs. GameTest ticks run back to back, so a test that waits for chunk generation must wait in real time, not
-only in ticks.
+Centre a padded test on `GameTests.paddedCentre(padding, y)`, which differs between nodes. A test whose entity leaves
+its plot (a rocket in flight) needs the chunks it moves through kept loaded: `GameTests.holdChunks(helper, minX, maxX,
+minZ, maxZ)` holds them, relative to the test's origin, until the returned `Runnable` runs. GameTest ticks run back to
+back, so a test that waits for chunk generation must wait in real time, not only in ticks.
 
 `dev.golem.core.gametest.GameTestHelpers` hides version differences inside test bodies: `blockEntity(helper, pos, type)`,
-`mockPlayer(helper, GameType)`, and `mockServerPlayerInLevel(helper)`, a survival server player in the level (vanilla's
-mock is creative, which skips drops, tool wear and damage).
+`mockPlayer(helper, GameType)`, `onCompletion(helper, passed, failed)`, and `mockServerPlayerInLevel(helper)`, a
+survival server player in the level (vanilla's mock is creative, which skips drops, tool wear and damage).
 
 ### Registering per loader
 
@@ -60,7 +65,7 @@ mock is creative, which skips drops, tool wear and damage).
 - **Fabric:** a second `golemcore:entry` in `fabric.mod.json`, a `ModEntry` in the test package whose `declare()`
   initialises the suites. On 26.1 Golem Core then registers them itself.
 - **Fabric below 26.1:** also a `fabric-gametest` entrypoint with a `@GameTestGenerator` that returns
-  `GameTests.functionsOf(TESTS)`. `release-jar` removes both entrypoint lines from the uploaded `fabric.mod.json`.
+  `GameTests.functionsOf(TESTS)`. `releaseJar` removes both entrypoint lines from the uploaded `fabric.mod.json`.
 
 ```java title="com/ntmspace/gametest/GameTestSetup.java (NeoForge part)"
 //? if neoforge {
@@ -109,7 +114,8 @@ public final class FabricGameTests {
 ```
 
 `-Pgametest.filter=<regex>` is passed to the run as `-Dgolem.gametest.filter` and selects test ids by regular
-expression. NTM: Space's default filter is `(ntmspace|ntmprobe):.*`, so its runs skip HBM's own tests. Delete the run's
+expression. NTM: Space's default filter is `(ntmspace|ntmprobe):.*` (a generated template's is `<modid>:.*`), so its
+runs skip HBM's own tests. Delete the run's
 `world` folder before each run (NTM: Space's buildscripts do this) so every run starts from an empty world.
 
 GameTests are timing-sensitive under load. Re-run a failing test before blaming your change.
@@ -119,7 +125,7 @@ GameTests are timing-sensitive under load. Re-run a failing test before blaming 
 ```bash
 ./gradlew chiseledBuild           # builds all six nodes
 ./gradlew :26.1-neoforge:compileJava
-./gradlew :26.1-neoforge:dejsonVerify
+./gradlew :26.1-neoforge:dejsonVerify   # once gradle/dejson-classes.txt names a class
 ./gradlew "Reset active project"  # back to the vcsVersion node before committing
 ```
 

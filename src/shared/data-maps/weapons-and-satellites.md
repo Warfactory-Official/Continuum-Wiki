@@ -35,7 +35,7 @@ multiplies, the strength of one stage of the bomb.
 ### By fluid cell
 
 `data/hbm/value_maps/fluid/custom_nuke.json`. Registry: fluid. Full fluid cells as ingredients, keyed by the fluid in
-the cell. HBM ships 5 entries.
+the cell. HBM ships 5 entries. Only full cells count, and they are looked up only here.
 
 ```json title="data/hbm/value_maps/fluid/custom_nuke.json (part)"
 {
@@ -53,6 +53,8 @@ the cell. HBM ships 5 entries.
 Value: a string, the satellite type the item puts into orbit. HBM's types are `mapper`, `scanner`, `radar`, `miner`,
 `lunar_miner`, `precision_laser`, `laser`, `resonator`, `relay`, `detector`, `ray_scan`, `horizons` and `science`. Addons name theirs
 `<namespace>:<name>`.
+
+A data map cannot create a satellite type; an addon registers one. An unknown name launches nothing.
 
 ```json title="data/hbm/value_maps/item/satellite.json (part)"
 {

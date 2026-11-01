@@ -21,11 +21,11 @@ The map `<namespace>:<path>` covers `registry` (for example `() -> BuiltInRegist
 and its files are `data/<namespace>/value_maps/<registryPath>/<path>.json`. `owner` is any class of your mod: your own
 file is read from your jar at once, so the values exist before any world (menus, tooltips). Every datapack load then
 replaces them with the merged datapack values, and clients receive the same files. Call it at mod construction; a map
-declared twice throws.
+declared twice for the same registry throws.
 
-A map over a datapack registry (biomes, dimension types) uses `DataMaps.dynamic(owner, namespace, path, registryPath,
-() -> Registries.BIOME, codec)` with a registry path such as `"worldgen/biome"`, and is read by holder:
-`map.get(level.getBiome(pos))`.
+A map over a datapack registry (biomes, dimensions) uses `DataMaps.dynamic(owner, namespace, path, registryPath,
+() -> Registries.BIOME, codec)` with a registry path such as `"worldgen/biome"` (`"dimension"` for dimensions), and is read by holder,
+`map.get(level.getBiome(pos))`, or by id through `byId()`.
 
 HBM declares its maps the same way:
 
@@ -42,10 +42,11 @@ public static final DataMap<Item, Integer> BRICK_FURNACE_SPEED = item("brick_fur
 | `DataMap<T, V>` member | Does |
 |---|---|
 | `get(T entry)` | the value: the entry's own id first, then the last tag given that holds it; null if none |
+| `get(Holder<T> holder)` | the same, by holder; the only `get` for a `dynamic` map |
 | `byId()` | every value given to an entry id, in file order |
 | `byTag()` | every value given to a tag, in the order they apply |
 | `changed` | a `Hook<Runnable>` fired after the values changed (datapack load, client sync) |
-| `id()`, `namespace()`, `path()`, `registryPath()`, `codec()` | the map's identity |
+| `id()`, `fileId()`, `namespace()`, `path()`, `registryPath()`, `codec()` | the map's identity |
 
 Read at use time and never cache a value across a reload; rebuild derived indexes from `changed`.
 
@@ -57,6 +58,8 @@ HBM's maps are public constants in `com.hbm.api.data`: `HbmDataMaps`, `HazardDat
 `ReactorDataMaps`, `WorldDataMaps`, `FluidDataMaps`, `SatelliteDataMaps`, `MachineDataMaps`, `DiFurnaceDataMaps`,
 `MachinePartDataMaps`, `RadiationDataMaps` and `DepositDataMaps`. Fluid maps are keyed by vanilla `Fluid`; for an HBM `FluidType` use
 `FluidType.getFluid()`.
+
+The material-keyed `hbm:icf_fuel` map is private: read it with `MachineDataMaps.icfFuel(material)`.
 
 ## Merging and patching
 

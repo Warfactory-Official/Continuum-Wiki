@@ -87,8 +87,8 @@ Notes:
 
 - Each group is matched as a set: every ingredient of the group needs its own slot of that group with enough items, in
   any order, and no slot of the group may hold anything else.
-- What a slot group accepts is built from all rows, so an ingredient you list in `toppings` becomes insertable into the
-  topping slots.
+- What a slot group accepts is built from the active rows (those whose `requires` holds), so an ingredient you list in
+  `toppings` becomes insertable into the topping slots.
 - HBM's tier II and III upgrades and control units carry `"requires": ["!enable_528"]` (in 528 mode the precision
   assembler makes them). LBSM's cheaper circuits are second rows with `lbsm_simple_crafting`.
 - `requires` is re-tested when the config changes, without a reload.
@@ -96,7 +96,7 @@ Notes:
 ## ammo_press
 
 A positional 3 × 3 grid. The player selects a recipe in the press, and the press **saves the recipe id**
-(`hbm:ammo_press/bmg50_ap`), not a name.
+(`hbm:ammo_press/bmg50_ap`), not a name. Rows have no time or power: the press makes every full batch at once.
 
 | Field | Type | Required | Default | Meaning |
 |---|---|---|---|---|

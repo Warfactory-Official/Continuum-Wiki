@@ -92,12 +92,18 @@ Environment.SURFACE.register(level -> CelestialBodies.of(level) != null ? Verdic
 | `GAS_RELEASE` | `void release(Level level, BlockPos pos, FluidType type, double mB)` | notifying | none | `releaseGas(level, pos, type, mB)` (gases only, server only) |
 | `COMPRESSION` | `Verdict compress(Level level, BlockPos pos, int amount)` | first non-`PASS` | always air to compress | `compressAir(level, pos, amount)` |
 | `GROWTH` | `Verdict grow(Level level, BlockPos pos)` | first non-`PASS` | the grass grows | `canGrow(level, pos)` |
-| `LIVING_TICK` | `Consumer<LivingEntity>` | notifying | none | `livingTick(entity)`, once per living tick, server side, after HBM's radiation |
+| `LIVING_TICK` | `Consumer<LivingEntity>` | notifying | none | `livingTick(entity)`, once per living tick, server side, before HBM's item hazards and radiation effects |
+| `LIVING_TICK_START` | `Consumer<LivingEntity>` | notifying | none | `livingTickStart(entity)`, at the start of every living tick, both sides |
 | `AMBIENT_RADIATION` | `double floor(Level level, BlockPos pos, LivingEntity entity)` | highest answer | 0 | `ambientRadiationFloor(level, pos, entity)` |
 | `IMPACT` | `void impact(ServerLevel level, BlockPos pos)` | notifying | none | `impact(level, pos)`, when Tom hits |
 | `LIGHT_ON` | `void lightOn(ServerLevel level, BlockPos pos, BlockState state)` | notifying | none | `lightOn(level, pos, state)`, when a spotlight is lit |
 | `NUCLEAR_BLAST` | `void blast(ServerLevel level, double x, double z, float radius)` | notifying | none | `nuclearBlast(level, x, z, radius)`: an MK5 blast's first tick, every mini nuke |
-| `SATELLITES` | `@Nullable ServerLevel satellites(ServerLevel level, @Nullable BlockPos pos, ItemStack launched)` (null passes) | first non-null | the level itself | `satelliteLevel(level, pos, launched)` |
+| `SATELLITES` | `@Nullable ServerLevel satellites(ServerLevel level, @Nullable BlockPos pos, ItemStack launched)` (null passes); optional `levels(level, pos)` | first non-null | the level itself | `satelliteLevel(level, pos, launched)`, `satelliteLevels(level, pos)` |
+| `TERRAIN_FOG_RANGE` | `Predicate<Level>` | any `true` | none | an addon's terrain fog range wins over HBM's soot fog |
+| `EMPTY_OILBURNER_COOLING` | `BooleanSupplier` | any `true` | the heater keeps its heat | `coolEmptyOilburner()`: an empty oil burner cools |
+| `EVAPORATION` | `boolean evaporates(Level level, BlockPos pos, boolean vacuumProof)` | any `true` | none | `evaporates(level, pos, vacuumProof)` (condensers) |
+| `DELIVERY_REFUSAL` | `@Nullable Component refuse(ServerLevel level)` (null passes) | first non-null | every level accepts | `deliveryRefusal(level)`, before a Bobmazon delivery |
+| `CHEMICAL_IMPACT` | `void impact(ServerLevel level, BlockPos pos, FluidType type)` | notifying | none | `chemicalImpact(level, pos, type)`, when a chemical projectile hits a block |
 
 Other constants: `EARTH_GRAVITY` = 1.6 (blocks per tick per second). An addon keeps its own per-entity state (oxygen,
 corrosion) in a Golem Core `EntityData` attachment of its own, never in HBM's living props.
@@ -125,21 +131,34 @@ HbmEvents.EXPLOSION.register(event -> LOG.info("{} blast of {} at {} {} {}", eve
 
 ## Other HBM hooks
 
-| Hook | Listener | Does |
-|---|---|---|
-| `TileEntityMachineFrackingTower.BLIGHT` | `Verdict blight(ServerLevel level, BlockPos tower, BlockPos deposit, DepositDataMaps.Deposit kind)` | first non-`PASS`; `DENY` replaces 1.7's oil spot around the tower |
-| `ContaminationUtil.RAD_IMMUNE` | `Verdict apply(Entity entity)` | first non-`PASS`; `ALLOW` makes the entity radiation-immune, `DENY` vulnerable. Asked after the mutation effect (always immune) and before the `hbm:radiation_immune` tag and the `IRadiationImmune` interface |
-| `BobmazonOfferFactory.OFFERS` | `void addOffers(List<Offer> standard, List<Offer> special)` | notifying; append Bobmazon offers. Register at mod construction on both sides |
-
-HBM registers no listener on any of the hooks below; each exists for an addon (NTM: Space's use in brackets). Classes
-are under `com.hbm`.
+Classes are under `com.hbm`.
 
 | Hook | Listener | Does |
 |---|---|---|
-| `handler.ArmorUtil.HAZMAT` | `Predicate<LivingEntity>` | any `true` counts the entity as wearing hazmat, asked after 1.7's suits (an effect) |
-| `hazard.type.HazardTypeRadiation.STACK_RADIATION` | `ToDoubleFunction<ItemStack>` | radiation a stack carries on top of its hazard entries, summed; applied with the stack count and shown on the tooltip line (neutron activation) |
+| `tileentity.machine.oil.TileEntityMachineFrackingTower.BLIGHT` | `Verdict blight(ServerLevel level, BlockPos tower, BlockPos deposit, DepositDataMaps.Deposit kind)` | first non-`PASS`; `DENY` replaces 1.7's oil spot around the tower |
+| `util.ContaminationUtil.RAD_IMMUNE` | `Verdict apply(Entity entity)` | first non-`PASS`; `ALLOW` makes the entity radiation-immune, `DENY` vulnerable. Asked after the mutation effect (always immune) and before the `hbm:radiation_immune` tag and the `IRadiationImmune` interface |
+| `handler.BobmazonOfferFactory.OFFERS` | `void addOffers(List<Offer> standard, List<Offer> special)` | notifying; append Bobmazon offers. Register at mod construction on both sides |
+
+HBM registers no listener on any of the hooks below; each exists for an addon (NTM: Space's use in brackets).
+
+| Hook | Listener | Does |
+|---|---|---|
+| `handler.ArmorUtil.HAZMAT` | `Predicate<LivingEntity>` | any `true` counts the entity as wearing hazmat, asked after 1.7's suits (an effect). An effect uses `ArmorUtil.registerHazmatEffect(id, effect)` |
+| `hazard.type.HazardTypeRadiation.STACK_RADIATION` | `ToDoubleFunction<ItemStack>` | radiation a stack carries on top of its hazard entries, summed; added once per stack and shown on the tooltip line (neutron activation) |
+| `hazard.transformer.HazardTransformerRadiationNBT.COMPONENT_RADIATION` | `ToDoubleFunction<ItemStack>` | summed: per-item radiation added to a stack's component radiation (neutron activation) |
+| `api.data.DepositDataMaps.RESERVES` | `@Nullable Reserve reserve(BlockState state, Deposit metadata)` | first non-null: a deposit's finite reserve (fluid ores) |
+| `handler.ArmorModEvents.KILLED_BY_PLAYER` | `BiConsumer<LivingEntity, Player>` | a player killed a living thing |
+| `handler.BobmazonSignHandler.OBTAINED` | `BiConsumer<Player, BlockPos>` | a player unlocked the hidden Bobmazon catalogue from a sign |
+| `handler.ImpactSky.OWNERS` | `int ownedParts(Level level)` | bits of Tom's impact sky your mod draws itself, combined with OR |
+| `handler.PlayerShield.AFTER_ABSORB` | `float absorb(Player player, float amount)` | chained: the damage left after HBM's shield |
+| `handler.SpecialPlayers.TICK_START` / `TICK_END` | `Consumer<Player>` | start and end of every player tick, both sides |
+| `items.armor.ArmorDNT.SILENT_ATTACK` | `Predicate<DamageSource>` | any `true`: the DNS suit cancels that damage without its sound |
+| `items.food.ItemLemon.EMETIC_USED` | `Consumer<Player>` | after ipecac or PTSD medication is eaten, server side |
+| `items.weapon.ItemCustomMissile.DESCRIBE` / `ItemCustomMissilePart.DESCRIBE` | `boolean describe(..., Consumer<Component> output)` | first `true` replaces the tooltip (rocket stages) |
+| `tileentity.machine.storage.TileEntityBarrel.PRESSURE_BLAST` | `PressureBlast` (`accepts`, `explode`) | the first that accepts replaces a ruptured barrel's explosion |
+| `world.gen.nbt.MultiblockAssemblyProcessor.TRANSFORMS` | `List<StructureBlockInfo> apply(List<StructureBlockInfo> source)` | chained: rewrites a structure's blocks before its multiblocks assemble |
 | `util.ContaminationUtil.GEIGER_LINES` | `void lines(Player player, Consumer<Component> out)` | extra geiger counter lines after the player's contamination |
-| `tileentity.machine.storage.TileEntityStorageDrum.SLOT_TICK` | `void tick(TileEntityStorageDrum drum, int slot, ItemStack stack)` | each stored stack every server tick, after its decay step |
+| `tileentity.machine.TileEntityStorageDrum.SLOT_TICK` | `void tick(TileEntityStorageDrum drum, int slot, ItemStack stack)` | each stored stack every server tick, after its decay step |
 | `tileentity.machine.BlockEntityDecon.DECONTAMINATED` | `void decontaminated(ServerLevel level, BlockPos pos, List<LivingEntity> entities)` | after each tick's clean-up with someone inside |
 | `tileentity.machine.TileEntityReactorResearch.RADIATING` | `void radiating(Level level, BlockPos pos, TileEntityReactorResearch reactor, float rad)` | each radiating tick, with the chunk dose |
 | `blocks.machine.DemonLamp.TileEntityDemonLamp.IRRADIATED` | `void irradiated(ServerLevel level, BlockPos lamp, LivingEntity entity, float dose)` | each living thing the lamp irradiated |
@@ -160,10 +179,29 @@ are under `com.hbm`.
 | `saveddata.satellites.XSatelliteRegistry.ORBITED` | `void orbited(ServerLevel level, ItemStack stack, int freq, Satellite sat)` | a satellite was created, before it is stored; copy item data into `Satellite.extra` |
 | `tileentity.machine.TileEntityMachineSatLinker.CHIP_COPY` | `boolean copy(ItemStack source, ItemStack copy)` | every listener runs each tick both chip slots hold a chip, after the frequency is copied |
 
+**Neutron activation.** `util.ContaminationUtil.registerNeutronSystem(system)` installs the one neutron-activation
+policy (NTM: Space's). It is not a hook: a second call throws.
+
 **Particle effects.** `com.hbm.particle.helper.HbmEffectNT.register("<ns>:<name>")` adds an effect to HBM's particle
-payload. The name must be namespaced. On the server, `effect.send(level, x, y, z, data)` (also with a range, or at a
-`BlockPos`) and `effect.sendAround(level, x, y, z, data, centreX, centreY, centreZ, range)`; on the client,
+payload. The name must be namespaced; register it on both sides. On the server, `effect.send(level, x, y, z, data)`
+(also with a range, or at a `BlockPos`), `effect.sendAround(level, x, y, z, data, centreX, centreY, centreZ, range)` and
+`effect.sendTo(player, x, y, z, data)`; on the client,
 `effect.setHandler((level, x, y, z, data) -> ...)` (`EffectHandler.summonParticle`).
+
+## Behaviour switches
+
+Some behaviour is a `public static` field on the HBM class that owns it, with 1.7's value as the default. Set it from
+`declare()`. NTM: Space sets its switches this way:
+
+```java title="com/ntmspace/fork/ForkBaseChanges.java (shortened)"
+BlockMultiblockCore.wallPlacement = true;          // multiblocks stand against the clicked wall or ceiling
+MachineElectrolyser.sidePorts = true;              // two more ports beside the electrolyser's end ports
+TileEntityCranePartitioner.inputCount = 96;        // queue slots (1.7: 45)
+TileEntityCranePartitioner.outputCount = 8;        // declog slots (1.7: 45)
+TileEntityGeiger.probabilisticClicks = true;       // below 1 RAD/s a click is only as likely as the dose
+```
+
+A switch is global, so the last addon to set it wins. Prefer a hook where one exists.
 
 ## Golem Core hooks
 
@@ -177,25 +215,37 @@ hook field.
 | `world.Furnaces.IGNITION` | `Verdict mayIgnite(Level level, BlockPos pos, ItemStack fuel)` | vanilla furnaces; `DENY` means no burn time |
 | `world.Evaporation.WATER` | `Verdict evaporates(Level level, BlockPos pos)` | bucket and dispenser water; nothing deciding keeps vanilla's answer |
 | `world.BlockPlaces.HANDLERS` | `void onPlace(@Nullable Entity placer, ServerLevel level, BlockPos pos, BlockState placed)` | register with `BlockPlaces.onPlace(handler)` |
-| `world.BlockBreaks.HANDLERS` | `void onBreak(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState state)` | register with `BlockBreaks.onBreak(handler)` |
+| `world.BlockBreaks.HANDLERS` | `void onBreak(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState state)` | register with `BlockBreaks.onBreak(handler)`; `onBeforeBreak` returning `false` cancels |
 | `world.Spawns.CHECKS` | `boolean deny(Mob mob, ServerLevel level, Spawns.Reason reason)` | natural and chunk-generation spawns, and patrols, phantoms and traders; register with `Spawns.onSpawnCheck` |
 | `world.Spawns.POTENTIAL` | `void onPotentialSpawns(ServerLevel level, MobCategory category, BlockPos pos)` | register with `Spawns.onPotentialSpawns` |
 | `world.DamageEvents.ATTACK` / `HURT` | `Consumer<DamageEvent>` (`entity()`, `source()`, `amount()`, `setAmount`, `cancel()`) | register with `DamageEvents.onAttack` / `onHurt` |
-| `world.Deaths.ALLOW` / `AFTER` | `BiPredicate<LivingEntity, DamageSource>` / `BiConsumer<LivingEntity, DamageSource>` | |
-| `world.Attacks.HANDLERS` / `INTERCEPTORS` | `BiConsumer<Player, Entity>` / `BiPredicate<Player, Entity>` | |
-| `world.ItemUses.FINISH` | `BiConsumer<LivingEntity, ItemStack>` | an item finished being used (food eaten) |
+| `world.Deaths.ALLOW` / `AFTER` | `BiPredicate<LivingEntity, DamageSource>` / `BiConsumer<LivingEntity, DamageSource>` | register with `Deaths.onAllowDeath` / `onDeath`; `false` cancels the death |
+| `world.Attacks.HANDLERS` / `INTERCEPTORS` | `BiConsumer<Player, Entity>` / `BiPredicate<Player, Entity>` | register with `Attacks.onPlayerAttack` / `interceptPlayerAttack`; an interceptor's `true` cancels the attack |
+| `world.ItemUses.FINISH` | `BiConsumer<LivingEntity, ItemStack>` | an item finished being used (food eaten); register with `ItemUses.onFinish` |
 | `world.BlockChanges.HANDLERS` | `void onChange(ServerLevel level, BlockPos pos, BlockState oldState, BlockState newState)` | every block state change by any cause, not world generation; runs for every change, so keep it cheap; register with `BlockChanges.onChange` |
 | `world.ItemClicks.HANDLERS` | `InteractionResult use(Player player, InteractionHand hand)` | a right-click with an item, before the item's own `use`; a consuming or failing result ends the click; both sides; register with `ItemClicks.register` |
 | `world.ItemFirstUse.HANDLERS` | `InteractionResult use(ItemStack stack, UseOnContext context)` | 1.7 `onItemUseFirst`: before the block's and the item's own use on a block; both sides; register with `ItemFirstUse.register` |
 | `world.ItemFirstUse.BLOCK_CLICKS` | `InteractionResult use(Player player, InteractionHand hand, BlockHitResult hit)` | a right-click on a block with any hand, empty included, asked before the item handlers; register with `ItemFirstUse.registerBlockClick` |
-| `world.Sleeps.ATTEMPTS` | `BiConsumer<Player, BlockPos>` | |
+| `world.Sleeps.ATTEMPTS` | `BiConsumer<Player, BlockPos>` | register with `Sleeps.onSleepAttempt` |
 | `world.Weathers.PROVIDERS` | `@Nullable State weather(ServerLevel level)` | register with `Weathers.register` |
 | `world.ChestLoot.INJECTIONS` | `ChestLoot.Injection` | add a pool with `ChestLoot.inject(String table, String name, int rollsMin, int rollsMax, int emptyWeight, List<ChestLoot.Entry> entries)`; `Entry(Supplier<? extends Item> item, int min, int max, int weight)` |
-| `world.Gliders.SOURCES` / `WINGS` | `boolean canGlide(LivingEntity)`, `void wear(LivingEntity)` / `ItemStack wings(ItemStack chest)` | |
+| `world.Gliders.SOURCES` / `WINGS` | `boolean canGlide(LivingEntity)`, `void wear(LivingEntity)` / `ItemStack wings(ItemStack chest)` | register with `Gliders.register` / `registerWings` |
+| `world.BlockUses.AFTER` | `void used(Level level, BlockPos pos, BlockState state, Player player)` | a player used a block and the block accepted it, server side |
+| `world.Effects.REMOVED` | `void removed(LivingEntity entity, MobEffectInstance effect)` | an effect ran out or was removed (not refreshed); register with `Effects.onRemoved` |
+| `world.EntityTicks.AFTER` | `Consumer<Entity>` | a server entity finished its tick |
+| `world.EntityRemovals.AFTER` | `Consumer<Entity>` | a server entity was removed |
+| `world.Tracking.onStart(handler)` | `BiConsumer<Entity, ServerPlayer>` | a player started tracking an entity |
+| `world.FishingLoot.SELECTORS` | `@Nullable ItemStack select(ServerLevel level, @Nullable BlockPos origin, FishingLoot.Category category, RandomSource random)` | the first non-null replaces a fishing draw |
+| `world.Physics.EFFECTIVE_GRAVITY` / `VERTICAL_AIR_DRAG` | `double gravity(LivingEntity entity, double gravity)` / `double drag(LivingEntity entity, double vertical, double horizontal)` | chained: each listener gets the previous answer |
+| `world.Respawns.RULES` / `FALLBACKS` | `@Nullable Respawns.Destination destination(ServerPlayer player)` | the first non-null picks the respawn |
+| `world.WorldAttributes.BED_SLEEP` / `BED_SPAWN` / `MONSTERS_BURN` | `boolean apply(Level level, BlockPos pos, boolean value)` | chained |
+| `world.Weathers.SLEPT_THROUGH` / `COMMANDS` | `Consumer<ServerLevel>` / `@Nullable Integer set(CommandSourceStack source, Weathers.Mode mode, int duration)` | players slept through / the first non-null takes over `/weather` |
+| `data.DataFiles.AFTER_REFRESH` / `AFTER_SYNC` | `Consumer<MinecraftServer>` / `BiConsumer<MinecraftServer, List<ServerPlayer>>` | after data files are re-read / sent to players |
 | `platform.Lifecycle.PLAYER_JOIN` | `void joined(ServerPlayer player, boolean firstTime)` | register with `Lifecycle.onPlayerJoin` |
 | `platform.Lifecycle.ENTITY_LOAD` | `BiConsumer<Entity, ServerLevel>` | register with `Lifecycle.onEntityLoad` |
 
-`Lifecycle` also has `onServerTick`, `onServerStarted`, `onServerStopping`, `onLevelUnload`, `onChunkLoad`,
+`Lifecycle` also has `onServerStarting`, `onServerStarted`, `onServerStopping`, `onServerTick`, `onBeforeLevelTicks`,
+`onLevelUnload`, `onChunkLoad`,
 `onChunkUnload`, `onPlayerCopy`, `onDatapackSync` and `onDatapackReloaded`.
 
 `world.CompatBlock` (Golem Core's block base class) has two overridable answers: `onSustainPlant(BlockGetter level,
@@ -222,13 +272,14 @@ BlockPos soilPos, BlockState soil, BlockState plant)` returns a `Verdict` (1.7 `
 | `client.CameraHooks.PITCH` | `float pitchOffset(Entity entity)` | offsets add up |
 | `client.PlayerRenderHooks.POSE` | `void apply(Player player, PoseStack pose, float partialTick)` | transforms the whole player model; HBM's listeners are in phase `hbm:player`, before the default |
 | `client.PlayerRenderHooks.MODEL` | `Consumer<HumanoidPose>` | the humanoid model's parts after `setupAnim` |
-| `client.Fogs.MODIFIERS` | `Fogs.Modifier` | fog changes |
-| `client.Lightmaps.MODIFIERS` | `Lightmaps.Modifier` (`active(ClientLevel)`, `add(ClientLevel, int block, int sky, int[] rgb)`) | light map changes |
-| `client.Capes.PROVIDERS` | `@Nullable Identifier cape(UUID id, String name)` | player capes |
-| `client.AttackInput.GUARDS` | `BooleanSupplier` | |
+| `client.Fogs.MODIFIERS` | `Fogs.Modifier` | fog changes; register with `Fogs.addModifier` |
+| `client.Lightmaps.MODIFIERS` | `Lightmaps.Modifier` (`active(ClientLevel)`, `add(ClientLevel, int block, int sky, int[] rgb)`) | light map changes; register with `Lightmaps.register` |
+| `client.Capes.PROVIDERS` | `@Nullable Identifier cape(UUID id, String name)` | player capes; register with `Capes.register` |
+| `client.AttackInput.GUARDS` | `BooleanSupplier` | attack clicks only swing while any answers `true`; register with `AttackInput.consumeWhile` |
 | `render.BlockOutlines.SUPPRESSORS` | `BooleanSupplier` | skips vanilla's block outline while any answers `true`; register with `BlockOutlines.suppressWhen` |
 | `render.BlockOutlines.SHAPES` | `@Nullable VoxelShape outline(Level level, BlockPos pos, BlockState state)` | replaces the hovered block's outline (a whole multiblock), null keeps its own; register with `BlockOutlines.replaceShape` |
 | `render.Skyboxes.SKYBOXES` | `Skyboxes.Skybox` | see [Dimensions](../dimensions/) |
 | `world.Skies.MODIFIERS` | `Skies.Modifier` | see [Dimensions](../dimensions/) |
 
-`client.Fov.current()` returns the current field of view on every node.
+`client.Fov.current()` returns the current field of view on every node. `client.PlayerRenderHooks.flightPose(predicate)`
+draws a player fall-flying while the predicate holds.

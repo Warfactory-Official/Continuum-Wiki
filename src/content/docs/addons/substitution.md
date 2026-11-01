@@ -31,10 +31,10 @@ on NeoForge and Forge, before any registry is filled.
 ## Rules
 
 - **The substitute must be a subclass** of the class it replaces. HBM's fields are typed by that class.
-- **One id, one mod.** A second substitution of the same id fails at start-up, naming both mods. Two addons can never
-  silently overwrite each other.
-- A substitution that matches no registration is reported when the registries are filled, and every applied one is
-  logged.
+- **One id, one mod.** A second substitution of the same id in the same registry fails at start-up, naming both mods.
+  Two addons can never silently overwrite each other.
+- A substitution that matches no registration is logged as an error when the registries are filled, and every applied
+  one is logged.
 
 ## A block
 
@@ -101,6 +101,25 @@ If a class you need to subclass lacks such a constructor, ask for one to be adde
 
 ```java
 Substitutions.item(NtmSpace.MOD_ID, "hbm:oil_detector", SpaceOilDetector::new);
+```
+
+## Smaller changes to another mod's items
+
+Some changes need no substitute. Call these from `declare()`:
+
+| Change | Call |
+|---|---|
+| Draw the item with your item definition | `dev.golem.core.world.ItemModels.alias(item, namespace, path)` |
+| Give the item a leftover | `dev.golem.core.world.Remainders.add(item, remainder)` |
+| Patch its default components (1.20.5+) | `REG.modifyDefaultComponents(item, builder -> ...)` |
+
+Below 26.1 only HBM's own item renderers read a model alias, so the definition must be one they draw (an OBJ machine
+model or a custom item renderer). A leftover from `Remainders` is handed back by HBM's machines and Golem Core's recipe
+types, not by plain vanilla crafting. NTM: Space, for example:
+
+```java
+ItemModels.alias(ModMachineBlocks.machine_electrolyser, NS, "machine_electrolyser");
+Remainders.add(ModConsumableTailItems.coffee, CMUG_EMPTY);
 ```
 
 ## Testing a substitution

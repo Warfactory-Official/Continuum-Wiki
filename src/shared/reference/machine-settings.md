@@ -14,7 +14,8 @@ On a dedicated server, the server's file counts: joining players receive its val
 the server's numbers.
 
 Each machine is one entry. Keys start with 1.7's type tag: `I:` integer, `L:` long integer, `D:` decimal, `B:` true or
-false, `D[:` a list of decimals, `M:` a nested object. `INFO` keys are comments.
+false, `D[:` a list of decimals, `M:` a nested object. `INFO` keys and the top-level `info` array are comments. Unknown
+keys are dropped when the game rewrites the file.
 
 ```json title="config/hbmConfig/hbmMachines.json (part)"
 {
@@ -57,7 +58,7 @@ Entry `radar`.
 | `L:powerCap` | long | 100000 | HE buffer |
 | `L:consumption` | long | 500 | HE/t |
 | `I:radarRange` | int | 1000 | scan range, blocks |
-| `I:radarBuffer` | int | 30 | entities must be this many blocks above the radar |
+| `I:radarBuffer` | int | 30 | entities must be more than this many blocks above the radar |
 | `I:radarAltitude` | int | 55 | radar must stand at or above this Y |
 | `I:chunkLoadCap` | int | 10 | map chunks loaded per tick; read only, never written (1.7) |
 | `B:generateChunks` | bool | false | the map may generate missing chunks |
@@ -188,7 +189,7 @@ Entry `waterpump`.
 | Key | Type | Default | What it does |
 |---|---|---|---|
 | `I:groundHeight` | int | 70 | pumps work only at or below this Y |
-| `I:groundDepth` | int | 4 | blocks below that must be ground |
+| `I:groundDepth` | int | 4 | depth of the 3×3 area checked under the pump: the top layer must be solid, half the blocks `#hbm:pump_ground` |
 | `I:steamSpeed` | int | 1000 | steam pump mB water per operation (tank 100x) |
 | `I:electricSpeed` | int | 10000 | electric pump mB per operation (tank 100x) |
 
@@ -330,7 +331,8 @@ much heat it gives, as multipliers. Sixteen keys: `D:timeLog`, `D:timeWood`, `D:
 | Rotary furnace | 1, 1, 1, 1, 1.25, 1.5, 1.5, 1.5 | 1, 1, 1, 1, 1, 1.5, 3, 10 |
 
 As in 1.7, the module is only read when the entry also has a key named plain `burnModule` (any value). Editing
-`M:burnModule` alone changes nothing; add `"burnModule": true` to the entry as well.
+`M:burnModule` alone changes nothing; add `"burnModule": true` to the entry as well. The rewritten file drops that key,
+so add it again before every start. Joining players do not receive these values.
 
 ## Oddities kept from 1.7
 

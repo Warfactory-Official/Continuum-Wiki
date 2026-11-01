@@ -7,7 +7,7 @@ sidebar:
 
 Per-item values of the parts machines take. Most of these values only matter on an item of the part's kind: change
 HBM's coils, drill bits, pistons and battery packs from a datapack, and add new part items with an addon mod.
-`machine_upgrade` and `plasma_forge_booster` work on any item. The [overview](../overview/) explains the file format.
+`plasma_forge_booster` works on any item. The [overview](../overview/) explains the file format.
 
 ## pa_coil
 
@@ -21,7 +21,7 @@ A particle accelerator coil's operating ranges. All fields are required integers
 | `dipole_min`, `dipole_max` | The particle momentum range of a dipole with this coil. |
 | `dipole_min_distance` | The dipole's minimum side length: the distance a particle must travel before it. |
 
-Below a minimum the part draws ten times the power; above a maximum the particle crashes.
+Below a minimum the part draws ten times the power (per minimum missed); above a maximum the particle crashes.
 
 ```json title="data/hbm/value_maps/item/pa_coil.json (part)"
 {
@@ -46,7 +46,7 @@ An excavator drill bit.
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `speed` | double | required | Speed multiplier. |
-| `tier` | integer | required | The ore tier it can mine. |
+| `tier` | integer | required | The highest bedrock ore tier it can collect. |
 | `fortune` | integer | `0` | Fortune level. |
 | `vein_miner` | boolean | `false` | Mines whole ore veins. |
 | `silk_touch` | boolean | `false` | Mines with silk touch. |
@@ -83,13 +83,13 @@ are `LOW`, `MEDIUM`, `HIGH`, `AERO` and `GAS` (the `grade` of a fluid's
 `data/hbm/value_maps/item/machine_upgrade.json`. Registry: item. HBM ships 34 entries.
 
 Which upgrade an item is and its level. HBM reads an item's upgrade type and tier from this map first, and from the
-upgrade item itself otherwise. Any item with an entry counts as that upgrade in a machine's upgrade slots, so a
-datapack can turn another item into an upgrade.
+upgrade item itself otherwise. Upgrade slots only take upgrade items, so a datapack can change
+what HBM's upgrades count as, while a new upgrade item needs an addon.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `type` | string | `SPEED`, `EFFECT`, `POWER`, `FORTUNE`, `AFTERBURN`, `OVERDRIVE` or `SPECIAL`, in capitals. |
-| `tier` | integer | How many levels it adds. |
+| `tier` | integer | How many levels it adds, up to the machine's limit for that type. |
 
 ```json title="data/hbm/value_maps/item/machine_upgrade.json (part)"
 {

@@ -145,9 +145,10 @@ with a warning in the log.
 
 Which tables read `requires`, and when they test it again:
 
-- Generic-schema tables: whenever a flag value changes, at the next use. No reload needed.
-- `centrifuge`, `soldering`: the same, no reload needed.
-- `annihilator`, `anvil_construction`: when the table loads (`/reload`).
+- Generic-schema tables: whenever a flag value changes, at the next use. HBM's own files repeat their flags under
+  `golem:requires`, so an HBM row that was off at the datapack load comes back only after `/reload`.
+- `centrifuge`, `soldering`, `annihilator`: the same, no reload needed.
+- `anvil_construction`: when the table loads (`/reload`).
 - `crystallizer` has a different `requires`: one tag id, without `#`, as a single string. See its
   [page](../press-and-grinding/#crystallizer).
 - The other tables have no `requires`.
@@ -195,13 +196,11 @@ match one data value, use `exact`:
 | `shape` | shape name | yes | | One of the shapes below. |
 | `count` | int | no | `1` | |
 
-This matches HBM's generated per-material items that share one item model and differ only in material: wires, dense
-wires, bolts, cast and welded plates, shells, pipes, gun parts and the like. Shape names: `nugget`, `tiny`,
+This matches every item in the material's `c:` tag for that shape, other mods' items included:
+`{"material": "steel", "shape": "weldedplate"}` matches the same items as `#c:plates_welded/steel`. Shape names: `nugget`, `tiny`,
 `fragment`, `dusttiny`, `wire`, `bolt`, `billet`, `ingot`, `gem`, `crystal`, `dust`, `densewire`, `plate`,
 `castplate`, `weldedplate`, `shell`, `pipe`, `heavy_component`, `lightbarrel`, `heavybarrel`, `lightreceiver`,
-`heavyreceiver`, `mechanism`, `stock`, `grip`, `block`, `ore`. It only matches when HBM generates an item for that
-material and shape. For ingots, plates, dusts and the like, prefer the `c:` tag (`#c:plates/steel`), which also
-accepts other mods' items.
+`heavyreceiver`, `mechanism`, `stock`, `grip`, `block`, `ore`.
 
 ### Typed ingredients
 
@@ -213,6 +212,7 @@ These carry a `type` key:
 | `hbm:fluid_item` | `item`, `fluid`, `count` (default 1) | That container item holding `fluid`, at any fill. |
 | `hbm:cold` | `item`, `count` (default 1) | That item when it is not hot: spent fuel that has cooled in a waste drum. |
 | `hbm:any_of` | `of` (list of ingredients), `count` (default 1) | Any one of the listed ingredients, each matched with its own count. |
+| `hbm:battery` | `item`, `count` (default 1) | That item when it carries no data other than its stored charge. |
 
 ```json
 { "type": "hbm:fluid_container", "fluid": "hbm:diesel", "amount": 1000 }
@@ -236,19 +236,20 @@ It matches a Stirling engine with (`true`) or without (`false`) its gear. Both f
 
 Some keyed tables take a plain string instead of an ingredient object: an item id or `#` and a tag, no count
 (`"input": "#c:ingots/iron"`). These are `shredder`, `liquefaction`, `material_distribution`, `lemegeton`, `magic`
-and the pedestal grid. A few fields take a plain item id only, with no tag: `breeder` and `electrolyser_metal`
-inputs and the `cyclotron` particle. Each page says which form a field takes.
+and the pedestal grid (which also takes `{"id", "count"}`). A few fields take a plain item id only, with no tag:
+`breeder` and `electrolyser_metal` inputs and the `cyclotron` particle. Each page says which form a field takes.
 
 ## Item stacks
 
-Where a table outputs a single item stack (most record tables), the form is:
+Where a record table outputs a single item stack (the anvils, press, welders and others), the form is as below. The
+generic tables' item outputs build on it:
 
 | Form | Meaning |
 |---|---|
 | `"id"` | One item. |
 | `{"id", "count", "item_data"}` | `count` defaults to 1; `item_data` is optional [item data](#item-data). Also takes [raw item data](#raw-item-data). |
 
-Some record tables take an **item output without data**: `"id"` or `{"id", "count"}` only. Each page says which form a
+Other record tables take an **item output without data**: `"id"` or `{"id", "count"}` only. Each page says which form a
 field takes.
 
 ## Item data

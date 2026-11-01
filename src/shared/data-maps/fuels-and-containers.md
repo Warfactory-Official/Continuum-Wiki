@@ -13,7 +13,7 @@ The [overview](../overview/) explains the file format.
 
 Value: a string, the fuel class HBM's burners apply their per-class bonuses to: `log`, `wood`, `coal`, `lignite`,
 `coke`, `solid`, `rocket` or `balefire`. Items without an entry are classed by 1.7's rule, which looks for "coke",
-"lignite", "coal", logs and wood in the item.
+"lignite", "coal" (not "charcoal") in the id, then logs and wood.
 
 ```json title="data/hbm/value_maps/item/fuel_category.json (part)"
 {
@@ -46,8 +46,8 @@ Value: an integer, the burn value one item adds to the legacy Blast Furnace (`hb
 
 `data/hbm/value_maps/item/brick_furnace_speed.json`. Registry: item. HBM ships 12 entries.
 
-Value: an integer. For an input of the brick furnace, how many burn ticks one operation on it takes away per tick
-(1.7's `TileEntityFurnaceBrick`). An input without an entry takes 2 if it is a log (`#minecraft:logs`) and 1 otherwise.
+Value: an integer, the progress a brick furnace input gains per tick out of 200 (1.7's `TileEntityFurnaceBrick`).
+An input without an entry gets 2 if it is a log (`#minecraft:logs`) and 1 otherwise.
 
 ```json title="data/hbm/value_maps/item/brick_furnace_speed.json (part)"
 {
@@ -83,6 +83,7 @@ Value: a boolean. Fluids with `true` are the fuels the autosaw and the thresher 
 `data/hbm/value_maps/fluid/gas_turbine_fuel_consumption.json`. Registry: fluid. HBM ships 4 entries.
 
 Value: a double. The mB of fuel the gas turbine burns per tick at full throttle. A fuel without a value burns 5.
+The turbine takes only `GAS` grade fuels; this map does not add fuels.
 
 ```json title="data/hbm/value_maps/fluid/gas_turbine_fuel_consumption.json"
 {
@@ -100,13 +101,14 @@ Value: a double. The mB of fuel the gas turbine burns per tick at full throttle.
 `data/hbm/value_maps/item/fluid_container.json`. Registry: item. HBM ships 20 entries.
 
 Fixed fluid containers (1.7's `FluidContainerRegistry`), keyed by the full item: what the item holds and what it leaves
-when emptied.
+when emptied. Keys must be item ids, not tags.
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `fluid` | fluid id | required | The fluid it holds. |
 | `amount` | integer | required | How much, in mB. |
 | `empty` | item id | none | The item left after emptying. Absent: the item is used up. |
+| `amount_528` | integer | none | The amount in 528 mode. Absent: `amount`. |
 
 ```json title="data/hbm/value_maps/item/fluid_container.json (part)"
 {

@@ -9,7 +9,8 @@ sidebar:
 same as the original, so item, block and fluid ids look like `hbm:ingot_uranium` and `hbm:oil`.
 
 The behaviour target is 1.7: recipes, formulas, machine values and hazards follow the 1.7.10 code. Where this wiki
-says "1.7", it means that original behaviour.
+says "1.7", it means that original behaviour. One port-only default: metal ores drop raw ore items
+(`1.90_enableRawOres` in `hbm.cfg` turns 1.7's drops back on).
 
 :::tip[Start from a template]
 The [template generator](../template-generator/) downloads a ready-to-edit datapack or addon mod project, set up with
@@ -31,8 +32,8 @@ also what reads most of the data formats in this wiki, and what makes KubeJS sup
 JSON keys such as `golem:requires`.
 
 The data formats on this site are the same on all six targets unless a page says otherwise. The exceptions are
-vanilla's own: 1.20.1 names some data folders differently (`recipes` instead of `recipe`), and vanilla crafting
-recipes use an older ingredient shape before 26.1. [Key concepts](../concepts/#one-tree-six-targets) lists them.
+mostly vanilla's own: 1.20.1 names some data folders differently (`recipes` instead of `recipe`), and vanilla crafting
+recipes use an older ingredient shape before 26.1. [Key concepts](../concepts/#one-tree-six-targets) lists them all.
 
 ## How this wiki is organised
 
@@ -63,7 +64,11 @@ and addon copies add a note on where the files go.
 | Change ore veins, deposits and other world features | Datapack | [World generation](../../datapacks/data/worldgen/) |
 | Change what pills, syringes and other consumables do | Datapack | [Consumable treatments](../../datapacks/data-maps/treatments/) |
 | Change machine power, tank sizes and speeds | Config file `hbmMachines.json` | [Machine settings](../../datapacks/reference/machine-settings/) |
-| Add new blocks, machines, fluids, dimensions | Addon mod | [Addon mods](../../addons/overview/) |
+| Turn 1.7 options on or off (528 mode, raw ore drops) | Config file `hbm.cfg` | [Config files](../../datapacks/reference/config/) |
+| Define your own multiblock machines | Config file `hbmCustomMachines.json` | [Custom machines](../../datapacks/data/custom-machines/) |
+| Add or replace the F1 manual pages | Resource pack | [In-game manuals](../../datapacks/data/manuals/) |
+| Add new fluids | KubeJS or addon mod | [Startup registry](../../kubejs/startup-registry/#fluids), [Fluids and networks](../../addons/fluids-and-networks/) |
+| Add new blocks, machines, dimensions | Addon mod | [Addon mods](../../addons/overview/) |
 
 Not sure which one fits? Read [Choosing an approach](../choosing-an-approach/). Then read [Key concepts](../concepts/)
 for the ids, units and rules every section relies on.
@@ -78,13 +83,24 @@ NTM - Continuum works with these mods when they are installed. None of them is r
 | Jade | Machine power, heat and tanks in the block tooltip | all six |
 | KubeJS | Recipe scripts, the `HBM` global and `HBMEvents` ([KubeJS setup](../../kubejs/setup/)) | 26.1 NeoForge, 1.21.1 NeoForge, 1.20.1 Forge and Fabric |
 | CC: Tweaked | 1.7's OpenComputers components as peripherals | all six |
-| Applied Energistics 2 | Autocrafting into the recipe machines, ME storage of the mass storage unit, radioactive cells | 26.1 NeoForge, 1.21.1 NeoForge, 1.20.1 Forge and Fabric |
-| GemRender | Draws HBM's machine models faster, and the helmet lamp as a light | all six |
+| Applied Energistics 2 | Autocrafting into seven recipe machines, ME storage of the mass storage unit and large arc furnace, radioactive cells | 26.1 NeoForge, 1.21.1 NeoForge, 1.20.1 Forge and Fabric |
+| GemRender | Draws HBM's machine models faster, and the helmet and shotgun lamps as lights | all six |
 | Create Aeronautics, Sable | HBM machines and effects on moving sub-levels | 1.21.1 NeoForge and Fabric (Aeronautics: NeoForge) |
+| Mo' Bends | HBM armour follows Mo' Bends' player animations | 1.21.1 NeoForge, 1.20.1 Forge |
+| Lootr | Per-player loot in HBM's structure chests | wherever it runs |
+| Just Enough Characters | Pinyin in HBM's search bars | wherever it runs |
+| Holo Inventory Modern | Shows what is inside HBM machines, read-only | 26.1 NeoForge, 1.21.1 NeoForge |
+| TerraFirmaCraft | Bedrock ore and oil in TFC biomes | wherever it runs |
 
 Other mods' pipes, importers and storage buses reach HBM machines through the loader's item and fluid capabilities, from
-the faces a hopper or a duct would use. Any mod's fluid works in HBM's tanks and ducts (see [Fluids are vanilla
+the faces a hopper or a duct would use. Energy crosses as FE (Team Reborn Energy on Fabric), 5 HE to 1 FE by default.
+Any mod's fluid works in HBM's tanks and ducts (see [Fluids are vanilla
 fluids](../concepts/#fluids-are-vanilla-fluids)).
+
+## Worlds from NTM: Decentralized Edition
+
+On 1.21.1 NeoForge, a world saved by NTM: Decentralized Edition is converted when it is first loaded, after a backup.
+Anything that cannot be converted is kept in the world's `data/hbm_de_leftovers.dat`.
 
 ## Sources
 

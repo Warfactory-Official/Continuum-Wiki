@@ -48,8 +48,9 @@ Each row is a fuel cycle of the torus. The player picks it in the torus's select
 
 Notes:
 
-- The torus has three fuel tanks; up to three `input_fluids` are used. Its output scales with how full the fuel tanks
-  and the energy buffer are.
+- The torus uses up to three `input_fluids` and the first fluid and item output. It draws the inputs every tick,
+  scaled by its throttle. Its output scales with how full the fuel tanks and the energy buffer are, and each
+  connected fusion collector adds to it.
 - The cycles form a progression: each cycle's output pays for a later cycle's ignition. HBM's stellar flux cycle sits
   at the top with 10 MHE ignition.
 - The creative klystron outputs the highest `ignition_temp` of any row, so it can light every cycle, yours included.
@@ -82,7 +83,7 @@ Notes:
 ```
 
 The player picks the recipe in the forge's selector, and the forge saves its `name`. The forge sizes its energy
-buffer from the selected recipe (`power` × 100). Expensive-mode inputs and 528 pools work
+buffer from the selected recipe (`power` × 100, at least 100,000 HE). Expensive-mode inputs and 528 pools work
 as in the assembly machine (`input_items_expensive`, `blueprint_pools_528`).
 
 ## fluid_breeder
@@ -104,7 +105,7 @@ fluid and reads the first output fluid; the first row in `order` for the tank's 
 
 Neutron irradiation of items, in the RBMK Irradiation Channel and in the fusion breeder's item mode. The machines use
 rows with **one** item input and read the first item output and the first fluid output (both optional). The first
-matching row in `order` wins; the input count is checked.
+matching row in `order` wins. The slot must hold the input's `count`, but each operation takes one item.
 
 | Extra field | Type | Default | Meaning |
 |---|---|---|---|
@@ -122,5 +123,5 @@ matching row in `order` wins; the input count is checked.
 }
 ```
 
-HBM's rows state `"duration": 10000`, 1.7's fixed irradiation time. The RBMK channel uses that fixed time whatever the
-row says.
+HBM's rows state `"duration": 10000`, 1.7's fixed irradiation time. Neither machine reads the row's `duration` or
+`power`: both always need 10,000 flux. The breeder tries item mode before fluid mode.

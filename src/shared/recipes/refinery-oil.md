@@ -25,17 +25,17 @@ All of these have their own record schema; none uses the generic fields. Fluids 
 **One row per input fluid.** Every table here except pyrolysis holds one recipe per input fluid. If two files name the
 same input, the one whose recipe id sorts **last** wins (so `mypack:cracking/oil` would beat `hbm:cracking/oil`, but a
 namespace that sorts before `hbm` would lose). Do not rely on that: to change HBM's row for a fluid, remove it and add
-yours. None of these tables has `order` or `requires`.
+yours. None of these tables has `requires`; only pyrolysis has `order`.
 
 ## refinery
 
-Per 100 mB of hot input, four fractions; every 100 operations, one byproduct item.
+Per 100 mB of hot input, four fractions; every 10 operations, one byproduct item.
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `input` | fluid id | yes | The input fluid. |
 | `outputs` | list of exactly 4 fluid stacks | yes | Products per 100 mB of input. |
-| `byproduct` | item output (`"id"` or `{"id", "count"}`) | yes | Item made every 100 operations. |
+| `byproduct` | item output (`"id"` or `{"id", "count"}`) | yes | Item made every 10 operations. |
 
 ```json title="data/hbm/recipe/refinery/hotcrackoil.json (HBM)"
 {
@@ -235,6 +235,7 @@ The pyrolysis oven takes an optional fluid and an optional item, and makes an op
 | `duration` | int | yes | Ticks per operation. |
 | `solid_fuel` | fluid id | with `solid_fuel_energy` | Rule form: the fluid turned into solid fuel. |
 | `solid_fuel_energy` | long | with `solid_fuel` | Rule form: TU per output item. |
+| `order` | int | no | Position in its group (below). A row without `order` comes after HBM's. |
 
 ```json title="data/hbm/recipe/pyrolysis/carbondioxide_from_tars.json (HBM)"
 {
@@ -242,7 +243,8 @@ The pyrolysis oven takes an optional fluid and an optional item, and makes an op
   "input_item": { "ingredient": "#c:tars", "count": 4 },
   "output_fluid": { "type": "hbm:carbondioxide", "amount": 1000 },
   "output_item": "hbm:powder_ash_soot",
-  "duration": 40
+  "duration": 40,
+  "order": 32
 }
 ```
 
@@ -252,19 +254,19 @@ The pyrolysis oven takes an optional fluid and an optional item, and makes an op
   "output_item": "hbm:solid_fuel",
   "duration": 60,
   "solid_fuel": "hbm:aromatics",
-  "solid_fuel_energy": 1440000
+  "solid_fuel_energy": 1440000,
+  "order": 22
 }
 ```
 
 **The rule form** takes `solid_fuel_energy` × 1000 × 0.5 / (the fluid's flammable energy per bucket) mB of the fluid,
 cut to two significant digits as for the coker and at least 1 mB. A fluid that is not flammable gets no recipe.
 
-**Order matters here.** The oven uses the first recipe that matches, and the table has no `order` field. The list is
-built in this order:
+**Order matters here.** The oven uses the first recipe that matches. The list is built in this order:
 
-1. all rule rows (`solid_fuel`), in recipe-id order;
+1. all rule rows (`solid_fuel`), by `order`, then recipe id;
 2. the bedrock-ore roasting recipes, which HBM adds in code;
-3. all literal rows, in recipe-id order.
+3. all literal rows, by `order`, then recipe id.
 
-This is 1.7's order. It is why syngas plus tungsten dust makes solid fuel: the syngas solid-fuel rule comes before
-the literal syngas row.
+This is 1.7's order. A row without `input_item` only matches while the item slot is empty, so order only decides
+between rows of the same kind.

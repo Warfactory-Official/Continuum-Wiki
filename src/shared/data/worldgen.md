@@ -1,6 +1,6 @@
 ---
 title: World generation
-description: "HBM's configurable world-generation feature types, its config-driven placement steps, and its structure types."
+description: "HBM's configurable world-generation feature types, its config-driven placement steps, its biome modifiers, and its structure types."
 sidebar:
   order: 9
 ---
@@ -11,11 +11,12 @@ and placed features, so a datapack can change them like any vanilla feature: rep
 types. Worldgen files are read when the world loads, so leave and reopen the world after a change; only chunks generated
 afterwards are affected.
 
-Every HBM feature type takes a `config` in which **every field is optional**: a missing field keeps HBM's own value (1.7's).
-HBM's shipped files mostly say `"config": {}`. So to change one value, copy HBM's file and set just that field.
+Most HBM feature types take a `config` in which every field is optional: a missing field keeps HBM's own value (1.7's).
+Fields that are not are marked **required** below. HBM's shipped files mostly say `"config": {}`. So to change one value,
+copy HBM's file and set just that field.
 
-Counts and chances that are drawn at random (`attempts`, `y_range`, `tries`, the spreads, `octaves`, the `*_chance`
-fields and the like) must be 1 or more, and `max_size` must be greater than `min_size`. A file that breaks this fails to
+Fields that bound a random draw (`y_range`, the spreads, `octaves`, the `*_chance` fields and the like) must be 1 or
+more, and `max_size` must be greater than `min_size`. A file that breaks this fails to
 load, with an error naming the field.
 
 ```json title="data/hbm/worldgen/configured_feature/schist_stratum.json (a datapack's copy)"
@@ -41,18 +42,18 @@ change](../../../datapacks/overview/#vanilla-and-loader-data-hbm-ships)).
 | item | `"hbm:record_glass"` | an item id |
 | rule test | `{"predicate_type": "minecraft:tag_match", "tag": "hbm:legacy_stone"}` | any vanilla rule test: `block_match`, `blockstate_match`, `tag_match`, `random_block_match`, `always_true`, ... |
 | config value | `200` or `"2.21_oilSpawnRate"` | a number, or an `hbm.cfg` key read when the chunk generates (a true/false key reads 1 or 0) |
-| item pool | `"POOL_VAULT_RUSTY"` | an [item pool](../item-pools/) name; the feature rolls its `hbm:chests/<pool>` loot table |
+| item pool | `"POOL_VAULT_RUSTY"` | an [item pool](../item-pools/) name; the feature rolls its loot table, here `hbm:chests/vault_rusty` |
 
 Two block tags hold the default hosts, and a datapack can add to them: `hbm:legacy_stone` (stone, granite, diorite,
-andesite, deepslate, tuff), where ore veins, layers, strata and caves may replace blocks; and `hbm:tar_sand_hosts` (sand,
-red sand), what oil sand bubbles replace.
+andesite, deepslate, tuff), where the coltan and australium veins, layers, strata and caves may replace blocks (ordinary ore
+veins name their targets in their own files); and `hbm:tar_sand_hosts` (sand, red sand), what oil sand bubbles replace.
 
 ## Feature types
 
 
 ### Ores and deposits
 
-**`hbm:legacy_ore`**: vanilla `ore` configuration (`targets` [{`target` rule test, `state`}], `size`;
+**`hbm:legacy_ore`**: vanilla `ore` configuration (`targets` [{`target` rule test, `state`}] and `size`, both **required**;
 `discard_chance_on_air_exposure` is ignored). One 1.7 `WorldGenMinable` vein (1.7's ellipsoid with its `+8`); the first
 matching target wins.
 
@@ -61,8 +62,8 @@ matching target wins.
 a depth-rock shell that also eats bedrock, clamped to `minY + 1 .. minY + 126`.
 
 **`hbm:coltan_deposit`**: around a centre drawn from `new Random(seed + seed_offset)` (gaussian x and z, sigma
-`spread`), `attempts` times per chunk and for each band `r = 1..rings`, a random position gets a vein if it lies within
-`base_range / r` of the centre.
+`spread`), `attempts` times per chunk and for each band `r = 1..rings`, a random position gets a vein if both its x and z lie
+within `base_range / r` of the centre's.
 
 | field | type | default | meaning |
 |---|---|---|---|
@@ -98,8 +99,8 @@ position that gets a vein only inside the box `min_x..max_x`, `min_z..max_z`.
 {"type": "hbm:australium", "config": {"min_x": 1000, "max_x": 1200, "min_z": 1000, "max_z": 1200}}
 ```
 
-**`hbm:bedrock_ore`**: one 3 x 3 bedrock-ore patch at `chunk + 8 + rand(2)` on the world floor (resource, tier and acid
-from the world's ore field) and a cap: `depth_rock` replaces `host` and bedrock 1..2 above the floor and bedrock 3..6
+**`hbm:bedrock_ore`**: a bedrock-ore patch at `chunk + 8 + rand(2)` on a bedrock world floor (the centre, and each
+bedrock cell around it one time in two; resource, tier and acid from the world's ore field) and a cap: `depth_rock` replaces `host` and bedrock 1..2 above the floor and bedrock 3..6
 above it, within 3 blocks.
 
 | field | type | default | meaning |
@@ -288,7 +289,7 @@ a try places `state` on air where it can stay. Skipped after a Tom impact.
 ```
 
 **`hbm:geyser_chlorine`**: 1.7's 5 x 6 x 5 plug under the origin, only where the block below the origin matches
-`surface`.
+`surface`, while `hbm.cfg` `1.03_enableDungeonSpawn` is on.
 
 | field | type | default |
 |---|---|---|
@@ -313,7 +314,7 @@ liquid; `safe`, `specials`, `damage` (false, false, false) are the meteorite's s
 
 **`hbm:glyphid_hive`**: from `scan_up` above to `scan_down` below the surface, the first full cube gets a small hive,
 infested one time in `infested_chance`; a core cell is a spawner one time in `spawner_chance`; loot piles draw from the
-item pools `loot_pool` and `bones_pool` (3 + rand(3) draws each).
+item pools `loot_pool` and `bones_pool` (3 + rand(3) draws each), while `hbm.cfg` `12.G00_enableHives` and `1.03_enableDungeonSpawn` are on.
 
 | field | type | default |
 |---|---|---|
@@ -328,15 +329,16 @@ item pools `loot_pool` and `bones_pool` (3 + rand(3) draws each).
 ```
 
 **`hbm:pink_tree`**: every block of the origin column that matches `target` (rule test, default `blockstate_match`
-`minecraft:oak_log[axis=y]`) becomes `state` (block state, `hbm:pink_log`).
+`minecraft:oak_log[axis=y]`) becomes `state` (block state, `hbm:pink_log`), while `1.03_enableDungeonSpawn` is on.
 
 ```json
 {"type": "hbm:pink_tree", "config": {"target": {"predicate_type": "minecraft:block_match", "block": "minecraft:birch_log"}}}
 ```
 
-**`hbm:impact_aftermath`**: after Tom's impact. `impact_dirt` (block state, `hbm:impact_dirt`) replaces grass;
-`recovery_chance` (int, 9): once dust and fire are gone, trees, huge mushrooms and cacti each come back one chunk in this
-many; `wipe_dust` (float, 0.25): dust above this wipes every plant.
+**`hbm:impact_aftermath`**: after Tom's impact. While there is dust or fire, `impact_dirt` (block state,
+`hbm:impact_dirt`) replaces grass and plants are removed; `wipe_dust` (float, 0.25): dust above this, or any fire, also
+wipes every log and leaf. `recovery_chance` (int, 9): once dust and fire are gone, trees, huge mushrooms and cacti each
+come back one chunk in this many.
 
 ```json
 {"type": "hbm:impact_aftermath", "config": {"recovery_chance": 3}}
@@ -412,6 +414,14 @@ is how the [`hbm.cfg` ore and structure keys](../../reference/config/) take effe
 
 To make a feature ignore the config, replace these steps with vanilla ones (`minecraft:count`, `minecraft:rarity_filter`).
 
+## Biome modifiers
+
+On NeoForge (`data/hbm/neoforge/biome_modifier/`) and Forge (`data/hbm/forge/biome_modifier/`) biome modifiers decide
+which biomes get HBM's placed features and natural spawns. Replace one at the same path to move or remove what it adds.
+Fabric adds the same in code; change it there through the biome tags or the placed feature. Most modifiers use
+`#minecraft:is_overworld`, `#minecraft:is_nether` or `#minecraft:is_end`. The flowers use `#hbm:has_feature/<flower>`, and
+bedrock ore and oil outside the overworld use `#hbm:has_feature/bedrock_deposits`.
+
 ## Structures
 
 HBM's structures are vanilla structures and structure sets under `data/hbm/worldgen/`, so `/locate` finds them. Their
@@ -426,7 +436,23 @@ building is HBM's code; a datapack decides where and how often.
   its height and terrain rules). Which one spawns in a region is drawn from the weights in `hbm.cfg`.
 - **`hbm:legacy_dungeon`** is a structure type with one field, `dungeon`: one of 1.7's hand-built dungeons.
 
-The biome tags `hbm:has_structure/<structure>` choose the biomes each structure may use (see [Tags](../tags/#biome-tags)).
-The NBT templates themselves are read from the mod jar, so a datapack cannot replace their contents. Structure chests are
-filled from the loot table of the [item pool](../item-pools/) they name (see
-[Structure loot](../advancements-and-loot/#structure-loot)).
+The biome tags `hbm:has_structure/<structure>` choose the biomes each structure may use (see [Tags](../tags/#biome-tags));
+`dud`, `library_dungeon` and `spaceship` name `#hbm:biome_dictionary/overworld` instead. The NBT templates themselves are
+read from the mod jar, so a datapack cannot replace their contents. Structure chests are filled from the loot table of the
+[item pool](../item-pools/) they name (see [Structure loot](../advancements-and-loot/#structure-loot)).
+
+### HBM's structures
+
+The `dungeon` values are `antenna`, `desert_atom`, `library_dungeon`, `dud`, `spaceship`, `barrel`, `arctic_vault`,
+`jungle_dungeon` and `ancient_tomb`. The `ntm` set also holds `null_plains` and `null_ocean`, which claim a region and build
+nothing.
+
+### Structure processors
+
+`hbm:multiblock_assembly` (no fields) builds every HBM multiblock in a template whole, turned with the piece. Add it to a
+datapack's own `processor_list` for a template that holds HBM machines. `hbm:pedestal_stock` (`item`) puts that item on
+every pedestal the template places.
+
+```json title="data/example/worldgen/processor_list/hbm_machines.json"
+{ "processors": [ { "processor_type": "hbm:multiblock_assembly" } ] }
+```

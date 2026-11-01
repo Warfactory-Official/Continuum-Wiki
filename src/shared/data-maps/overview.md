@@ -8,7 +8,8 @@ sidebar:
 
 A data map attaches a value to registry entries: a radiation level to an item, a fuel value to a fluid, a
 damage resistance to an entity type. HBM keeps most of 1.7's per-item tables this way, so a datapack can change them.
-The format is NeoForge's data-map format, and Golem Core provides it on every loader and Minecraft version.
+The format is like NeoForge's data maps, but it is Golem Core's own (`value_maps`, not `data_maps`) and works on every
+loader and Minecraft version.
 
 ## Where the files go
 
@@ -46,7 +47,7 @@ Inside one file, `replace` is applied first, then `values`, then `remove`. A `re
 was loaded before it, so a later file can add the entry back.
 
 A value that does not decode is skipped with a log line (`Data map hbm:hazards: skipping <key>: <reason>`); the rest of
-the file still loads.
+the file still loads. A copy that is not valid JSON is skipped whole.
 
 ## How copies merge
 
@@ -63,13 +64,14 @@ When the game looks up an entry:
 3. Otherwise there is no value, and the code's default applies (often 1.7's own rule for unlisted items).
 
 The [hazards](../hazards/#hazards) map is an exception: every tag that matches applies, plus the item's own value.
+`dimension/ambient_radiation` and `material/icf_fuel` take no tags.
 
 To add an entry, ship a file at the map's path with only your values:
 
 ```json title="data/hbm/value_maps/item/difurnace_fuel.json"
 {
   "values": {
-    "minecraft:blaze_rod": 400
+    "minecraft:dried_kelp_block": 400
   }
 }
 ```

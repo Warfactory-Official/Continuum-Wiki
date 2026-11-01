@@ -14,12 +14,12 @@ involved: you add a JSON file, run `/reload`, and the machine knows the recipe.
 
 A row is a recipe file whose `type` names the table:
 
-```json title="data/mypack/recipe/press/plate_tin.json"
+```json title="data/mypack/recipe/press/paper.json"
 {
   "type": "hbm:press",
-  "stamp": "plate",
-  "input": { "ingredient": "#c:ingots/tin" },
-  "output": "mypack:plate_tin"
+  "stamp": "flat",
+  "input": { "ingredient": "minecraft:sugar_cane" },
+  "output": "minecraft:paper"
 }
 ```
 
@@ -27,9 +27,10 @@ A row is a recipe file whose `type` names the table:
   [recipe table reference](../../reference/recipe-tables/).
 - The file can sit anywhere under `data/<namespace>/recipe/`. HBM keeps each table in a folder of the same name
   (`data/hbm/recipe/press/`), and it is a good habit to do the same.
-- On 1.20.1 the vanilla folder is `recipes` (plural): `data/<namespace>/recipes/press/plate_tin.json`. The file
+- On 1.20.1 the vanilla folder is `recipes` (plural): `data/<namespace>/recipes/press/paper.json`. The file
   contents are the same on every Minecraft version and loader.
-- The fields after `type` depend on the table. About half the tables share one schema, described in
+- A datapack cannot add items, so every item a row names must already exist (from HBM, vanilla or another mod).
+- The fields after `type` depend on the table. Fifteen tables share one schema, described in
   [common fields](../common-fields/); the others have a record of their own, described on each machine's page.
 
 ## Recipe ids
@@ -65,10 +66,11 @@ recipe id: it is the internal name machines save and show. See [names and replac
 ### Config switches
 
 Some rows only exist under a config switch, as 1.7 registered them only in certain modes (528 mode, expensive mode,
-"less bullshit mode"). Those rows carry a `requires` list. For the tables built on the common schema, and for
-`centrifuge` and `soldering`, the condition is tested again whenever the config value changes, without a reload.
-For `annihilator` and `anvil_construction` it is tested when the table loads, so run `/reload` after changing the
-config. The `crystallizer` has a `requires` of its own that names a tag, not a config switch. Details and the list of
+"less bullshit mode"). Those rows carry a `requires` list. `hbm.cfg` is read when the game starts, so restart
+after changing it. For the tables built on the common schema, and for `annihilator`, `centrifuge` and `soldering`, the
+condition is tested again whenever the flags change, without a reload. For `anvil_construction` it is tested when the
+table loads. HBM's own rows also carry `golem:requires`, which keeps a row that was off at the last datapack load out
+until the next one. The `crystallizer` has a `requires` of its own that names a tag, not a config switch. Details and the list of
 flags: [common fields](../common-fields/#requires).
 
 ## Order: the first match wins

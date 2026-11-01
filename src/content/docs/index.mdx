@@ -22,7 +22,7 @@ import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
 NTM - Continuum ports HBM's Nuclear Tech Mod 1.7.10 to six targets from one source tree. Almost everything a pack
 maker wants to change is data: machine recipes, fluid properties, hazard values, reactor fuels and loot tables are all
-datapack files, and every one of them is reachable from KubeJS too. Addon mods get the same APIs HBM uses itself.
+datapack files, and on the four targets with KubeJS every one of them is reachable from KubeJS too. Addon mods get the same APIs HBM uses itself.
 
 The wiki has one section for each way of changing the mod. Each section has its own sidebar with everything you need
 for it, including the machine recipe, data map and fluid pages all three share. Switch sections at the top of the
@@ -35,7 +35,7 @@ addon mod project as a zip, set up with your names and the versions you pick.
 
 <CardGrid>
 	<Card title="Datapacks" icon="document">
-		Add or remove recipes for any of HBM's machines, change fluid traits, hazard levels, reactor fuels and more,
+		Add or remove recipes in any of HBM's machine recipe tables, change fluid traits, hazard levels, reactor fuels and more,
 		with plain JSON. No other mod needed, works on every loader.
 	</Card>
 	<Card title="KubeJS" icon="seti:javascript">
@@ -47,8 +47,8 @@ addon mod project as a zip, set up with your names and the versions you pick.
 		HBM's environment rules. No mixins needed.
 	</Card>
 	<Card title="Six targets" icon="setting">
-		26.1 NeoForge and Fabric, 1.21.1 NeoForge and Fabric, 1.20.1 Forge and Fabric. The same files and scripts work
-		on all of them.
+		26.1 NeoForge and Fabric, 1.21.1 NeoForge and Fabric, 1.20.1 Forge and Fabric. Datapacks and addons work on
+		all of them, KubeJS scripts on the four with a KubeJS release.
 	</Card>
 </CardGrid>
 

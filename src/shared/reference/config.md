@@ -10,7 +10,7 @@ These settings live in config files and gamerules, not in datapacks. This page i
 | Where | Applies to | When changes apply |
 |---|---|---|
 | `config/hbm.cfg` | The whole game or server | Restart |
-| `config/hbmConfig/hbmServer.json` | The whole server | Restart, or `/ntmserver set` in game |
+| `config/hbmConfig/hbmServer.json` | The whole server | Restart, `/ntmserver reload` after editing the file, or `/ntmserver set` in game |
 | RBMK gamerules | One world | At once (`/gamerule`) |
 
 Other config files: `hbmClient.json` (client display settings, `/ntmclient`), [`hbmMachines.json`](../machine-settings/) (per-machine values), `hbmRadResist.json` (radiation resistance per item) and the [custom machine files](../../data/custom-machines/).
@@ -175,9 +175,9 @@ Category `05_meteors`.
 | `5.01_enableMeteorShowers` | `true` | Toggles meteor showers, which start with a 1% chance for every spawned meteor |
 | `5.02_enableMeteorTails` | `true` | Toggles the particle effect created by falling meteors |
 | `5.03_enableSpecialMeteors` | `true` | Toggles rare, special meteor types with different impact effects |
-| `5.03_meteorStrikeChance` | `20 * 60 * 60 * 5` | The probability of a meteor spawning (an average of once every nTH ticks) |
-| `5.04_meteorShowerChance` | `20 * 60 * 15` | The probability of a meteor spawning during meteor shower (an average of once every nTH ticks) |
-| `5.05_meteorShowerDuration` | `20 * 60 * 30` | Max duration of meteor shower in ticks |
+| `5.03_meteorStrikeChance` | `360000` | The probability of a meteor spawning (an average of once every nTH ticks) |
+| `5.04_meteorShowerChance` | `18000` | The probability of a meteor spawning during meteor shower (an average of once every nTH ticks) |
+| `5.05_meteorShowerDuration` | `36000` | Max duration of meteor shower in ticks |
 
 ### Explosions
 
@@ -264,12 +264,12 @@ Category `12_mobs`.
 | `12.D02_enableMobWeapons` | `true` | Whether skeletons should have bows replaced with guns when spawning at higher soot levels |
 | `12.D03_mobWeaponSootReduction` | `0` | Reduces the amount of soot needed for skeleton guns to appear |
 | `12.E00_enableMeltdownElementals` | `true` | Whether there should be radiation elementals |
-| `12.E01_elementalDelay` | `30 * 60 * 60` | How many world ticks need to pass for a check to be performed |
+| `12.E01_elementalDelay` | `108000` | How many world ticks need to pass for a check to be performed |
 | `12.E02_elementalChance` | `2` | 1:x chance to spawn elementals, must be at least 1 |
 | `12.E03_elementalAmount` | `10` | How many elementals are spawned each raid |
 | `12.E04_elementalAttackDistance` | `32` | How far away elementals will spawn from the targeted player |
 | `12.F00_enableFBIRaids` | `false` | Whether there should be FBI raids |
-| `12.F01_raidDelay` | `30 * 60 * 60` | How many world ticks need to pass for a check to be performed |
+| `12.F01_raidDelay` | `108000` | How many world ticks need to pass for a check to be performed |
 | `12.F02_raidChance` | `3` | 1:x chance to spawn a raid, must be at least 1 |
 | `12.F03_raidAmount` | `15` | How many FBI agents are spawned each raid |
 | `12.F04_raidAttackDelay` | `40` | Time between individual attempts to break machines |
@@ -300,7 +300,7 @@ Category `12_mobs`.
 | `12.I01_enableInfestation` | `true` | Whether structures infested with glyphids should spawn |
 | `12.I02_baseInfestChance` | `5` | The chance for infested structures to spawn |
 | `12.M00_enableMaskman` | `true` | Whether mask man should spawn |
-| `12.M01_maskmanTimer` | `20 * 60` | How many world seconds need to pass for mask man to spawn, if the requirements are met |
+| `12.M01_maskmanTimer` | `1200` | How many world seconds need to pass for mask man to spawn, if the requirements are met |
 | `12.M03_maskmanMinRad` | `50` | The amount of radiation needed for mask man to spawn |
 | `12.M04_maskmanUnderound` | `true` | Whether players need to be underground for mask man to spawn |
 | `12.R01_rampantMode` | `false` | The main rampant mode toggle, enables all other features associated with it |
@@ -474,7 +474,7 @@ Category `LESS BULLSHIT MODE`.
 
 ## hbmServer.json
 
-1.7's server variables. List and change them in game with `/ntmserver` (`/ntmserver set <key> <value>`); the file is rewritten with the running values.
+1.7's server variables. List and change them in game with `/ntmserver`: `list`, `get <key>`, `set <key> <value>`, and `reload` to re-read the file after editing it. Only players can run it, not the server console. `set` rewrites the file with the running values.
 
 | Key | Default | Effect |
 |---|---|---|
@@ -520,7 +520,7 @@ Each gun's base damage per bullet, before the bullet type's multiplier.
 | `GUN_DANI_CELESTIAL_DAMAGE` | `15` |
 | `GUN_DANI_LUNAR_DAMAGE` | `15` |
 | `GUN_DAYBREAKER_DAMAGE` | `25` |
-| `GUN_DOUBLE_BARREL_DAMAGE` | `?` |
+| `GUN_DOUBLE_BARREL_DAMAGE` | `10` |
 | `GUN_EOTT_LEFT_DAMAGE` | `100` |
 | `GUN_EOTT_RIGHT_DAMAGE` | `100` |
 | `GUN_EXTINGUISHER_DAMAGE` | `0` |
@@ -579,13 +579,38 @@ Each gun's base damage per bullet, before the bullet type's multiplier.
 | `GUN_UZI_DAMAGE` | `3` |
 | `GUN_ZEBRA_DAMAGE` | `7.5` |
 
+As in 1.7, `GUN_DOUBLE_BARREL_DAMAGE` holds the drill's damage, not the double barrel's: the drill is filed under the double barrel's key, so the double barrel always does 30.
+
+### Power armour and turret damage
+
+| Key | Default |
+|---|---|
+| `MELEE_RPA_SWINGS_DAMAGE` | `15` |
+| `MELEE_RPA_SLAP_DAMAGE` | `35` |
+| `MELEE_RPA_LARGE_MULT` | `2.5` |
+| `MELEE_NCRPA_SWINGS_DAMAGE` | `15` |
+| `MELEE_NCRPA_SWEEP_DAMAGE` | `35` |
+| `MELEE_NCRPA_LARGE_MULT` | `2.5` |
+| `RANGED_NCRPA_DAMAGE` | `25` |
+| `TURRET_CHEKHOV_DAMAGE` | `10` |
+| `TURRET_FRIENDLY_DAMAGE` | `5` |
+| `TURRET_FRITZ_DAMAGE` | `1` |
+| `TURRET_HOWARD_DAMAGE` | `2` |
+| `TURRET_METHUSALEM_DAMAGE` | `2` |
+| `TURRET_JEREMY_DAMAGE` | `50` |
+| `TURRET_MAXWELL_DAMAGE` | `0.25` |
+| `TURRET_RICHARD_DAMAGE` | `30` |
+| `TURRET_BROWN_DAMAGE` | `5` |
+| `TURRET_EDWIN_DAMAGE` | `5` |
+| `TURRET_TAUON_DAMAGE` | `30` |
+
 ## RBMK gamerules
 
-The RBMK's dials are per-world gamerules, changed with `/gamerule <name> <value>` and applied at once.
+The RBMK's dials are per-world gamerules, changed with `/gamerule <name> <value>` and applied at once. `/gamerule` accepts any number; a value outside the range is stored as typed and clamped to the range when read.
 
 | Gamerule | Type | Default | Range | Effect |
 |---|---|---|---|---|
-| `dialSaveDials` | boolean | `true` |  | Keep the dials as set; `false` resets every dial to its default when the world loads. |
+| `dialSaveDials` | boolean | `true` |  | Keep the dials as set; `false` puts every dial back to its default the next time the world loads, this one included, so it is `true` again afterwards. |
 | `dialPassiveCooling` | number | `2.5` | 0 to any | Heat per tick a column at the edge of the reactor loses on its own. |
 | `dialPassiveCoolingInner` | number | `0.1` | 0 to any | Heat per tick a column surrounded by other columns loses on its own. |
 | `dialColumnHeatFlow` | number | `0.2` | 0 to 1 | How quickly neighbouring columns' heat evens out: 1 is instant, 0.5 halves the difference each step. |

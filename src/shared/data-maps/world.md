@@ -12,7 +12,8 @@ what fallout does to blocks, see [Fallout transform](../../data/fallout-transfor
 
 `data/hbm/value_maps/block/erosion.json`. Registry: block. HBM ships 4 entries.
 
-Value: a block id. What an eroding blast (the drill missile) leaves of the block.
+Value: a block id. What an eroding blast (the drill missile) leaves of the block, with a 60% chance per block; otherwise it is
+destroyed.
 
 ```json title="data/hbm/value_maps/block/erosion.json"
 {

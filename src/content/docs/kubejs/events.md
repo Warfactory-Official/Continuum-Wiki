@@ -22,7 +22,7 @@ HBMEvents.explosion(event => {
   not offered.
 - Game objects are the real ones: `event.level` is the level, `event.missile` the missile entity, `event.pos` a block
   position. Use them as you would in any KubeJS event (`event.level.server`, `event.entity.level`).
-- Fields marked "or null" can be missing; check before use.
+- Fields marked "or null" can be `null`; check before use.
 - A handler that throws is reported by KubeJS. HBM carries on.
 
 All server events fire on the logical server, on the server thread, in the middle of HBM's own work. Keep handlers
@@ -31,8 +31,8 @@ processed, the machine is mid-tick).
 
 ### Cost
 
-HBM only forwards an event to KubeJS when at least one script listens to it. With no handler for an event, it costs one
-check per occurrence. With a handler, every occurrence builds an event object and calls your script, so mind the
+HBM only forwards an event to KubeJS when at least one script listens to it. With no handler for an event, it costs a small Java
+object and one check per occurrence. With a handler, every occurrence builds an event object and calls your script, so mind the
 frequent ones: [`entityIrradiated`](#entityirradiated) can fire every tick for every entity standing in radiation, and
 [`machineRecipeCompleted`](#machinerecipecompleted) once per finished operation of every recipe machine.
 
@@ -49,8 +49,9 @@ A nuclear blast started.
 | `z` | number | Blast centre Z |
 | `radius` | number | Blast radius in blocks |
 
-Fires once for each large nuclear explosion, on its first server tick, and once for each mini nuke when it goes off.
-There is no `y`. This is the same moment addon mods see as `Environment.NUCLEAR_BLAST`.
+Fires once for each MK5 nuclear blast (HBM's nukes and nuclear missiles) on its first server tick, also after a
+reload from a save, and once for each mini nuke when it goes off. F.L.E.I.J.A., Solinium and balefire blasts are not
+reported. There is no `y`. This is the same moment addon mods see as `Environment.NUCLEAR_BLAST`.
 
 ### explosion
 
@@ -65,7 +66,7 @@ An HBM explosion finished: its blocks and entities have been processed.
 | `kind` | string | `vnt` or `large` |
 
 `vnt` is HBM's composable explosion, used by most HBM blasts. `large` is a vanilla explosion plus HBM's smoke, rubble
-and shrapnel. For nuclear blasts use `nuclearBlast`. Vanilla explosions (TNT, creepers) are not reported.
+and shrapnel. For nuclear blasts use `nuclearBlast`. A mini nuke that breaks blocks posts both. Vanilla explosions (TNT, creepers) are not reported.
 
 ### bombDetonated
 
@@ -76,13 +77,14 @@ A detonator triggered an HBM bomb block.
 | `level` | level | |
 | `pos` | block position | The bomb block |
 | `block` | string | The bomb block's registry id, read before it went off |
-| `detonator` | entity or null | The entity that triggered it, if online |
+| `detonator` | entity or null | The player who used the detonator, if online; the dropped item for the dead man's detonator |
 | `result` | string | `DETONATED`, `TRIGGERED`, `LAUNCHED`, `ERROR_MISSING_COMPONENT`, `ERROR_INCOMPATIBLE`, `ERROR_NO_BOMB` or `UNDEFINED` |
 | `success` | boolean | `true` for `DETONATED`, `TRIGGERED` and `LAUNCHED` |
 
 Fires for the detonator, the laser detonator, the multi detonator, the dead man's detonator, and a detonation that was
-waiting for its chunk to load. It fires for failed attempts too: check `success`. Bombs set off by redstone are not
-reported (1.7 had no shared moment for them either).
+waiting for its chunk to load. It fires for failed attempts on a bomb block too: check `success`. A detonator aimed at a
+block that is not a bomb posts nothing. Bombs set off by redstone (1.7 had no shared moment for them either),
+landmines and timed charges are not reported.
 
 ### missileLaunched
 
@@ -95,10 +97,10 @@ A launcher put a missile into the world.
 | `missile` | entity | The missile just added |
 | `missileType` | string | The missile's entity type id |
 | `targetX`, `targetZ` | integer | Target column |
-| `launchedBy` | entity or null | Who gets credit (the player whose detonator fired the pad), if known |
+| `launchedBy` | entity or null | Who gets credit (the player whose detonator fired the pad), if known; null for the rusted pad and custom-missile launchers |
 
 Fires for launch pads, the rusted launch pad and the custom-missile launchers (compact launcher, launch table). For an
-anti-ballistic missile the target is the position of the entity it chases.
+anti-ballistic missile the target is the position of the entity it was launched at, or its own column without one.
 
 ### missileImpact
 
@@ -128,8 +130,9 @@ A recipe machine finished one operation.
 | `table` | string | The recipe table id, `hbm:chemical_plant` |
 | `recipe` | string | The recipe's `name` in that table |
 
-Fires for the machines that run generic-table recipes: assembly machine and factory, chemical plant and factory,
-precision assembler, PUREX, plasma forge, fusion torus, rock mill and supercomputer. `recipe` is the generic row's
+Fires for the recipe-module machines: assembly machine and factory, chemical plant and factory, precision assembler,
+PUREX, plasma forge, fusion torus, rock mill and supercomputer. Other generic-table machines (mixer, outgasser, ...) do
+not post it. `recipe` is the generic row's
 `name` (for example `chem.aggregate`), not its recipe id.
 
 ### entityIrradiated
@@ -142,11 +145,12 @@ A radiation dose got through to a living entity.
 | `hazard` | string | `RADIATION` or `NEUTRON` |
 | `contamination` | string | The protection type the source used (`CREATIVE`, `HAZMAT`, `NONE`, ...) |
 | `amount` | number | The dose the source asked for, in RAD |
-| `dose` | number | The dose actually added, after the entity's radiation resistance (`amount` for `RAD_BYPASS`) |
+| `dose` | number | The dose after the entity's radiation resistance (`amount` for `RAD_BYPASS`), before the 2500 RAD cap |
 
 Fires from HBM's contamination path (`HBM.contaminate` included) only when every protection check passed and the dose
-is above 0. It does not fire for `HBM.addRadiation` / `setRadiation`, for digamma or monoxide, or when the
-`RADIATION_00_enableContamination` config is off. An entity standing in radiation gets a dose every tick, so this event
+is above 0. It does not fire for radiation-immune entities, in a player's first 200 ticks after joining, for radiation added
+directly (`HBM.addRadiation` / `setRadiation`, treatments), for digamma or monoxide, or when the
+`RADIATION_00_enableContamination` config is off. With NTM: Space installed, neutron doses are never reported. An entity standing in radiation gets a dose every tick, so this event
 is frequent: keep the handler cheap.
 
 ```js
@@ -172,5 +176,5 @@ runs; calling `material` later throws.
 ## Your own events in an addon mod
 
 An addon mod can offer events of its own through Golem Core's `dev.golem.core.script.Scripts` (no KubeJS dependency),
-and HBM's `HbmEvents` hooks are the same moments as these script events. See the
-[Addon mods](../../addons/overview/) section.
+and HBM's `HbmEvents` hooks are the same moments as these script events. See
+[Scripting surface](../../addons/scripting-surface/) and [Hooks](../../addons/hooks/#hbmevents).

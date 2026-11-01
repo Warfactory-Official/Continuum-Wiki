@@ -41,8 +41,10 @@ To remove recipes, list their ids in a file under `data/<your namespace>/recipe_
 After a load that removed something, the server log has one line such as:
 
 ```text
-Removed 3 recipe(s) listed in recipe_removals files or with unmet golem:requires (3 id(s) listed, 0 unmet)
+Removed 136 recipe(s) listed in recipe_removals files or with unmet golem:requires (3 id(s) listed, 133 unmet)
 ```
+
+The unmet count includes HBM's own config-gated recipes, so it is never 0 with HBM installed.
 
 :::caution[Do not override HBM's files by path]
 Putting a file at HBM's own path (`data/hbm/recipe/press/ball_resin.json`) to replace or blank it out is not reliable.
@@ -75,14 +77,14 @@ usual, and Golem Core removes the recipe after the load when a condition fails, 
   flags gate loot through the [`golemcore:requires`](../../data/advancements-and-loot/#golemcorerequires) loot condition.
 - The `#tag` form of a machine row's `requires` is **not** supported here. An undeclared flag fails: the recipe is
   removed, with a warning naming it.
-- The flags are read at each datapack load, so after changing the config, run `/reload`.
+- The flags are read at each datapack load. `hbm.cfg` is read when the game starts, so restart after changing it.
 - HBM itself uses this for 1.7's config-dependent crafting recipes.
-- The smelting example above uses the 1.21+ result shape. Write the recipe body in the shape your Minecraft version
-  expects; only the `golem:requires` key is the same everywhere.
+- The smelting example above is in the 26.1 shape. Write the recipe body in the shape your Minecraft version expects
+  (on 1.20.1, in `data/<namespace>/recipes/`); only the `golem:requires` key is the same everywhere.
 
-For machine rows, prefer the row's own `requires` field where the table has one: it is re-tested when the config
-changes, without a reload, and it supports `#tag`. `golem:requires` is for recipe types that have no such field
-(crafting, smelting, other mods' recipes) and for the HBM tables that have none.
+For machine rows, prefer the row's own `requires` field where the table has one: it supports `#tag`, and a row with
+only `requires` is re-tested when the config changes, without a reload. `golem:requires` is for recipe types that have
+no such field (crafting, smelting, other mods' recipes) and for the HBM tables that have none.
 
 ## Load conditions per loader
 

@@ -1,8 +1,8 @@
 {
-  "golemcore": { "version": "1.0.1" },
-  "hbm": { "version": "1.0.1" },
+  "golemcore": { "version": "1.0.3" },
+  "hbm": { "version": "1.0.3" },
   "gemrender": {
-    "version": "0.1.18",
-    "files": { "26.1-neoforge": "9302431", "26.1-fabric": "9302432", "1.21.1-neoforge": "9302429", "1.21.1-fabric": "9302430", "1.20.1-forge": "9302428", "1.20.1-fabric": "9302427" }
+    "version": "0.1.20",
+    "files": { "26.1-neoforge": "9366687", "26.1-fabric": "9366688", "1.21.1-neoforge": "9366684", "1.21.1-fabric": "9366686", "1.20.1-forge": "9366683", "1.20.1-fabric": "9366682" }
   }
 }

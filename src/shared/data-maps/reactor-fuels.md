@@ -7,7 +7,8 @@ sidebar:
 
 Each reactor reads its fuel values from a data map keyed by the fresh fuel item. A value only takes effect on an item
 of the reactor's own fuel class: changing the numbers of HBM's fuels works from a datapack, while a new fuel item needs
-an addon mod that registers it. The [overview](../overview/) explains the file format.
+an addon mod that registers it. `radgen_fuel` and the `icf_fuel` maps are the exceptions: a datapack can add to them.
+The [overview](../overview/) explains the file format.
 
 Item ids inside values (`pellet`, `hot`, `depleted`, ...) are plain id strings, resolved when the reactor needs them.
 Colours are `"#RRGGBB"` strings.
@@ -26,7 +27,7 @@ PWR and Watz values use a curve object:
 | `level` | double | `0` | The curve's strength. |
 | `v_off` | double | `0` | `quadratic` only: vertical offset. |
 | `div` | double | `1` | Divides the input. |
-| `off` | double | `0` | Offsets the input. |
+| `off` | double | `0` | Offsets the input (`x / div + off`), also for `log`. |
 
 ## rbmk_fuel
 
@@ -203,7 +204,7 @@ An RTG pellet. Output and radiation fall linearly with the life left, as in 1.7.
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `heat` | integer | required | Heat output. |
-| `heat_decaying` | integer | none | Heat when RTG decay is on in `hbm.cfg` (`9.01_doRTGsDecay`). Absent: `heat`. |
+| `heat_decaying` | integer | none | Heat when RTG decay is on (`9.01_doRTGsDecay`, or 528 mode). Absent: `heat`. |
 | `lifespan` | long | required | The pellet's whole life in ticks. |
 | `decays_to` | item id | required | The depleted pellet it becomes. |
 

@@ -13,9 +13,11 @@ The SILEX table: what the Laser Isotope Separation Chamber makes from each input
 
 ## How a SILEX recipe works
 
-One input item (or fluid) dissolves into a pool of solution: each item adds `fluid_produced` mB. The laser then uses
-`fluid_consumed` mB per output and rolls **one** item from the weighted `outputs` each time. A 900/100 recipe
-therefore turns one ingot into nine rolls, and the weights are the isotope ratios.
+One input item dissolves into a pool of solution: each item adds `fluid_produced` mB and uses as much hydrogen
+peroxide from the tank. A fluid input is piped in instead and enters the pool 1:1. The pool holds one substance at a
+time. The laser then uses `fluid_consumed` mB per output and gives **one** item from the weighted `outputs` each time.
+As in 1.7 the pick steps through the weights instead of rolling, so the weights are the isotope ratios. A 900/100
+recipe therefore turns one ingot into nine outputs.
 
 `laser_strength` is a **minimum**. A recipe runs on that wavelength or any stronger one, and each step above the
 minimum doubles the speed.
@@ -25,8 +27,8 @@ minimum doubles the speed.
 | Field | Type | Required | Default | Meaning |
 |---|---|---|---|---|
 | `input` | input (below) | yes | | What is dissolved. |
-| `fluid_produced` | int | yes | | mB of solution per input item. |
-| `fluid_consumed` | int | yes | | mB of solution per output roll. |
+| `fluid_produced` | int | yes | | mB of solution (and of peroxide) per input item. |
+| `fluid_consumed` | int | yes | | mB of solution per output. |
 | `laser_strength` | wavelength | yes | | The weakest wavelength that runs the recipe. |
 | `outputs` | list of `{"data", "weight"}` | yes | | `data` is an item output (`"id"` or `{"id", "count"}`), `weight` a positive int. |
 | `order` | int | no | after HBM's | The first matching row in `order` wins. |
@@ -93,5 +95,6 @@ The `input` is one of:
 - HBM's rows are 1.7's base recipes, every RBMK pellet family at its stages (with the xenon variants), and the nuclear
   waste reprocessing recipes. 1.7's aliases (uranium hexafluoride or uranium powder treated like the uranium ingot,
   and so on) are rows of their own with the same outputs.
-- **Tiny waste** is a rule, not rows: a tiny nuclear waste item runs the row of its full-size counterpart, with
-  `(fluid_produced / 900) × 100` mB of solution (integer division). Recipe viewers do not list these, as 1.7's did not.
+- **Tiny waste** is a rule, not rows: a tiny nuclear waste item that no row matches runs the row of its full-size
+  counterpart, with `(fluid_produced / 900) × 100` mB of solution (integer division). Recipe viewers do not list these,
+  as 1.7's did not.

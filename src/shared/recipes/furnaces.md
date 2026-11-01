@@ -77,7 +77,7 @@ Notes:
 
 | Field | Type | Required | Default | Meaning |
 |---|---|---|---|---|
-| `input` | [ingredient](../common-fields/#ingredients) (or the Stirling form) | yes | | What is heated. |
+| `input` | [ingredient](../common-fields/#ingredients) (or the Stirling form) | yes | | What is heated. One item per operation; a `count` is ignored. |
 | `item_output` | [item stack](../common-fields/#item-stacks) | no | none | Item product. |
 | `fluid_output` | [fluid stack](../common-fields/#fluid-stacks) | no | none | Fluid product. |
 | `order` | int | no | after HBM's | The first matching row in `order` wins. |
@@ -92,18 +92,18 @@ Notes:
 }
 ```
 
-Both outputs are optional, but the furnace refuses a row without an item output (HBM keeps 1.7's sodium-dust row
-that way).
+Both outputs are optional. A row with only `fluid_output` runs and only fills the tank, as in 1.7 (HBM's sodium-dust
+row makes molten sodium that way).
 
 ## rotary_furnace
 
 | Field | Type | Required | Default | Meaning |
 |---|---|---|---|---|
 | `inputs` | list of up to 3 [ingredients](../common-fields/#ingredients) | no | none | Unordered; counts are required amounts. |
-| `fluid` | [fluid stack](../common-fields/#fluid-stacks) | no | none | Fluid the tank must hold (matched by type). |
+| `fluid` | [fluid stack](../common-fields/#fluid-stacks) | no | none | Fluid the tank must hold; `amount` mB is used per operation. |
 | `output` | [material stack](../common-fields/#material-stacks) | yes | | Molten metal produced. |
-| `duration` | int | yes | | Ticks per operation. |
-| `steam` | int | yes | | Steam drawn per tick. |
+| `duration` | int | yes | | Ticks per operation, divided by the fuel's heat. |
+| `steam` | int | yes | | Steam drawn per tick, times 10·log10(fuel heat) + 1. |
 | `order` | int | no | after HBM's | The first matching row in `order` wins. |
 
 ```json title="data/hbm/recipe/rotary_furnace/aluminium.json (HBM)"
@@ -127,7 +127,7 @@ The Electric Arc Furnace has a solid mode and a liquid mode. A row can serve eit
 
 | Field | Type | Required | Default | Meaning |
 |---|---|---|---|---|
-| `input` | [ingredient](../common-fields/#ingredients) | yes | | What is melted. |
+| `input` | [ingredient](../common-fields/#ingredients) | yes | | What is melted, per item; a `count` is ignored. |
 | `solid_output` | item output (`"id"` or `{"id", "count"}`) | one of the two outputs | none | Result in solid mode. |
 | `molten_outputs` | list of [material stacks](../common-fields/#material-stacks) | one of the two outputs | none | Result in liquid mode. |
 | `order` | int | no | after HBM's | Order of the rows. |
@@ -148,12 +148,12 @@ A row needs `solid_output`, `molten_outputs` or both.
 later row with the same input (same item, or same tag) is dropped for that mode, as 1.7 did. After the rows, three
 rules in code add more, again only for inputs not yet claimed:
 
-1. every material shape whose `c:` tag has an item melts into its material (liquid mode), for every smeltable
-   material;
+1. every material shape whose `c:` tag has an item melts into what its material smelts into (liquid mode), for every
+   material that smelts into a smeltable one;
 2. every item that has a [material distribution](../crucible/#material_distribution) melts into its materials
    (liquid mode);
-3. in solid mode, any item with a furnace (smelting) result that is an ingot, ore, plate or storage block (by its `c:`
-   tags, plus 1.7's list of vanilla items) gives its furnace result.
+3. in solid mode, any item with a furnace (smelting) result gives that result when the item or its result is an ingot,
+   ore, plate or storage block (by its `c:` tags, plus 1.7's list of vanilla items).
 
 The furnace uses the first recipe in this list that matches the item and has an output for the current mode. So a
 row of yours with a lower `order` than HBM's takes an input from HBM's row, and any row comes before the rules. In

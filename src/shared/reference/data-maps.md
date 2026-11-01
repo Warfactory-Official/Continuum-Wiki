@@ -16,11 +16,11 @@ overview](../../data-maps/overview/) explains the file format, merging and patch
 | `hbm:radiation_emission` | `hbm/value_maps/block/radiation_emission.json` | block | object (`radiation`, `area`) | [Hazards](../../data-maps/hazards/#radiation_emission) |
 | `hbm:radiation_resistance` | `hbm/value_maps/item/radiation_resistance.json` | item | double | [Armor](../../data-maps/armor/#radiation_resistance) |
 | `hbm:radiation_cladding` | `hbm/value_maps/item/radiation_cladding.json` | item | double | [Armor](../../data-maps/armor/#radiation_cladding) |
-| `hbm:gas_mask_blacklist` | `hbm/value_maps/item/gas_mask_blacklist.json` | item | list of class names | [Armor](../../data-maps/armor/#gas_mask_blacklist) |
+| `hbm:gas_mask_blacklist` | `hbm/value_maps/item/gas_mask_blacklist.json` | item | list of hazard class names (`GAS_LUNG`, ...) | [Armor](../../data-maps/armor/#gas_mask_blacklist) |
 | `hbm:ambient_radiation` | `hbm/value_maps/worldgen/biome/ambient_radiation.json` | biome | object (`radiation`, `wet_multiplier`) | [Radiation in the world](../../data-maps/radiation/#ambient_radiation-biomes) |
 | `hbm:ambient_radiation` | `hbm/value_maps/dimension/ambient_radiation.json` | dimension | double (RAD/s) | [Radiation in the world](../../data-maps/radiation/#ambient_radiation-dimensions) |
 | `hbm:radiation_transformation` | `hbm/value_maps/entity_type/radiation_transformation.json` | entity type | object | [Radiation in the world](../../data-maps/radiation/#radiation_transformation) |
-| `hbm:protection_classes` | `hbm/value_maps/item/protection_classes.json` | item | list of class names | [Armor](../../data-maps/armor/#protection_classes) |
+| `hbm:protection_classes` | `hbm/value_maps/item/protection_classes.json` | item | list of hazard class names (`GAS_LUNG`, ...) | [Armor](../../data-maps/armor/#protection_classes) |
 | `hbm:faraday_armor` | `hbm/value_maps/item/faraday_armor.json` | item | boolean | [Armor](../../data-maps/armor/#faraday_armor) |
 | `hbm:armor_sets` | `hbm/value_maps/item/armor_sets.json` | item | object (set pieces, checks, resistance) | [Armor](../../data-maps/armor/#armor_sets) |
 | `hbm:damage_resistance` | `hbm/value_maps/item/damage_resistance.json` | item | resistance stats | [Armor](../../data-maps/armor/#damage_resistance-items) |
@@ -50,7 +50,7 @@ overview](../../data-maps/overview/) explains the file format, merging and patch
 | `hbm:brick_furnace_speed` | `hbm/value_maps/item/brick_furnace_speed.json` | item | integer | [Fuels and containers](../../data-maps/fuels-and-containers/#brick_furnace_speed) |
 | `hbm:autosaw_fuel` | `hbm/value_maps/fluid/autosaw_fuel.json` | fluid | boolean | [Fuels and containers](../../data-maps/fuels-and-containers/#autosaw_fuel) |
 | `hbm:gas_turbine_fuel_consumption` | `hbm/value_maps/fluid/gas_turbine_fuel_consumption.json` | fluid | double (mB/t) | [Fuels and containers](../../data-maps/fuels-and-containers/#gas_turbine_fuel_consumption) |
-| `hbm:fluid_container` | `hbm/value_maps/item/fluid_container.json` | item | object (`fluid`, `amount`, `empty`) | [Fuels and containers](../../data-maps/fuels-and-containers/#fluid_container) |
+| `hbm:fluid_container` | `hbm/value_maps/item/fluid_container.json` | item | object (`fluid`, `amount`, `empty`, `amount_528`) | [Fuels and containers](../../data-maps/fuels-and-containers/#fluid_container) |
 | `hbm:fluid_containers` | `hbm/value_maps/fluid/fluid_containers.json` | fluid | object (colours) | [Fuels and containers](../../data-maps/fuels-and-containers/#fluid_containers) |
 | `hbm:erosion` | `hbm/value_maps/block/erosion.json` | block | block id | [World](../../data-maps/world/#erosion) |
 | `hbm:radiation_decay` | `hbm/value_maps/block/radiation_decay.json` | block | object (`to`, `chance`) | [World](../../data-maps/world/#radiation_decay) |
@@ -65,3 +65,17 @@ HBM ships a file for every map except `hbm:hazard_multiplier`, `hbm:faraday_armo
 the behaviour they change falls back to HBM's code rules and `hbm.cfg`.
 
 A patch of any of these goes in `data/<your ns>/value_maps/patches/hbm/<registry>/<map>.json`.
+
+## Furnace fuels (NeoForge's map)
+
+Furnace burn times are not one of these maps. On NeoForge, HBM's fuels are entries of NeoForge's own
+`neoforge:furnace_fuels` map, which merges every pack's copy; `value_maps/patches/` does not apply to it. On Forge and
+Fabric the burn times are set in code.
+
+```json title="data/neoforge/data_maps/item/furnace_fuels.json"
+{
+  "values": {
+    "hbm:solid_fuel": { "burn_time": 3200 }
+  }
+}
+```

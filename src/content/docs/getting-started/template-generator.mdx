@@ -25,21 +25,23 @@ Continue with [Your first datapack](../../datapacks/first-datapack/).
 ## Addon mod
 
 The zip holds a Gradle project laid out as on [Project setup](../../addons/project-setup/), for the targets you picked.
-With the example box ticked, it has the block, recipes and hook from [Your first addon mod](../../addons/first-addon/).
-The generator fills in what the setup page has you look up by hand, from the newest releases when the wiki was last
-built:
+With the example box ticked, it has the block, recipes and hook from [Your first addon mod](../../addons/first-addon/),
+named after your main class (`MyAddonBlocks` for `MyAddon`). The generator fills in what the setup page has you look
+up by hand, from the newest releases when the wiki was last built:
 
 - the Golem Core and NTM - Continuum release versions in `gradle.properties`, and GemRender's CurseForge file id in each
   `versions/<node>/gradle.properties`;
-- Golem Core's shared build scripts in `gradle/golem/`, from the same Golem Core release;
+- Golem Core's shared build scripts in `gradle/golem/`, from the same Golem Core release, except `generated-data` and
+  `kubejs-order` ([Recipes and data](../../addons/recipes-and-data/#build-wiring));
 - the per-node versions (NeoForge, Fabric API, JEI, the dev client's Sodium or Embeddium and so on) of the NTM -
   Continuum release it builds against.
 
 It also holds the harness wrapper (`harness/harness`, `harness.json` with one entry per target) for scripted client
 checks; see [Testing](../../addons/testing/#scripted-client-checks).
 
-If you leave out a target, its buildscript, loader glue and metadata are left out too. The project is switched to the
-first target you picked (26.1 NeoForge when it is picked), and the source is written for that target.
+If you leave out a target, its `versions/<node>/` folder is left out. A loader's buildscript, loader glue and metadata
+are left out only when none of that loader's targets is picked. The project is switched to the first target in the
+form's order (26.1 NeoForge when it is picked), and the source is written for that target.
 
 You need a JDK (17 or newer) to start Gradle; it downloads the Java each target needs. Then:
 

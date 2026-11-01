@@ -64,8 +64,9 @@ A rule matches a block, and then picks the block it becomes.
 
 Every matcher a rule gives must match. A rule with no matcher matches every block in its distance range.
 
-An outcome is `{"state": "<block state>", "weight": <int>}`; `weight` defaults to 1. `"state": "minecraft:air"`
-removes the block. A block removed while it was waterlogged (seagrass, for example) leaves its water instead of air.
+An outcome is `{"state": "<block state>", "weight": <int>}`; `weight` defaults to 1. The pick is 1.7's: the first
+outcome gets one extra chance and the last one fewer, so a last outcome of weight 1 is never picked. `"state":
+"minecraft:air"` removes the block. A block removed while it was waterlogged (seagrass, for example) leaves its water instead of air.
 If the chosen list (`primary` or `secondary`) is empty, the rule does nothing for that block and the next rule is
 tried.
 
@@ -78,12 +79,13 @@ tried.
 | `hbm:solid_terrain` | Opaque blocks mined with a pickaxe or shovel, except ice, snow, the redstone lamp, grass blocks and mycelium (1.7's rock, iron, sand and ground materials). |
 | `hbm:grass_like` | Grass blocks and mycelium. |
 
-Addons can register more presets.
+Addons can register more presets with `FalloutConfig.registerPreset`.
 
 ## How rules are evaluated
 
 The sweep walks each column of blocks from the surface down. For each block it tries the rules in order, and the
-first rule that returns a block wins. A column stops after three conversions by `solid` rules.
+first rule that returns a block wins. A column stops after three blocks converted by `solid` rules or left as
+opaque full blocks (stone, say). Air and fallout ash are skipped.
 
 The order is: files sorted by `priority`, highest first, then by file id; inside a file, the order of `entries`.
 
@@ -113,5 +115,6 @@ Put your rules in your own namespace with a priority above 0, so they are tried 
 Only the highest-priority pack's copy of a given file id is read. A file at `data/hbm/fallout_transform/default.json`
 replaces HBM's whole table, so only do that when you mean to rewrite every rule.
 
-Fallout rules are reloaded with `/reload`. A file that fails to parse is skipped with
-`Fallout transform file <id> is broken, skipping it` in the log.
+Fallout rules are reloaded with `/reload`. A file with a bad rule (an unknown block in a state, or an unknown `preset`)
+is skipped with `Fallout transform file <id> is broken, skipping it` in the log. An unknown `block` or `tag` matcher
+just never matches.

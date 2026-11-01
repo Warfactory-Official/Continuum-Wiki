@@ -15,8 +15,8 @@ A fluid is named by its vanilla fluid id everywhere: in recipes, data maps, prop
 - Any other registered fluid works too: another mod's, an addon's, or one made with KubeJS. HBM creates its entry the
   first time it meets the fluid. Its tanks, ducts and machines then move it like one of HBM's own.
 
-A foreign fluid starts with no traits, white colour (`#FFFFFF`) and room temperature (20 °C). A `fluid_property` file
-gives it more.
+A foreign fluid starts with no traits, white colour (`#FFFFFF`) and room temperature (20 °C), unless it is in a tag
+another fluid `shares` (see below). A `fluid_property` file gives it more.
 
 ## The fluid_property file
 
@@ -54,9 +54,10 @@ gives it more.
 | `hazard` | object | all zero, no symbol | The hazard diamond shown on tanks and barrels. See below. |
 | `flags` | list of strings | none | Traits without parameters. See below. |
 | `traits` | object | none | Traits with parameters, by name. See below. |
+| `shares` | `"#tag"` string or list of them | none | Fluid tags (`"#c:honey"`) whose foreign fluids count as this fluid and take its properties. |
 
 A file replaces all of the fluid's properties at once. Anything the file leaves out gets the default in the table,
-not the value from HBM's own file.
+not the value from HBM's own file, except `color`, which the fluid keeps.
 
 ### Hazard diamond
 
@@ -64,7 +65,7 @@ not the value from HBM's own file.
 "hazard": { "poison": 3, "flammability": 0, "reactivity": 0, "symbol": "oxidizer" }
 ```
 
-`poison`, `flammability` and `reactivity` are integers (0 to 4 in HBM's data), each defaulting to 0. `symbol` is one
+`poison`, `flammability` and `reactivity` are integers (0 to 5 in HBM's data), each defaulting to 0. `symbol` is one
 of `none`, `radiation`, `nowater`, `acid`, `asphyxiant`, `cryogenic`, `antimatter`, `oxidizer` (default `none`). The
 diamond is only a label: it does not change behaviour.
 
@@ -74,9 +75,9 @@ diamond is only a label: it does not change behaviour.
 |---|---|
 | `gaseous_art` | Gaseous at room temperature (cryogenic hydrogen, for example). Counts as gaseous for the gas flare, fluid tank, mist and chemical thrower. |
 | `viscous` | Too viscous to be sprayed or turned into a mist. |
-| `amat` | Antimatter. A barrel other than the antimatter barrel explodes when filled with it; the fluid tank checks it too. |
+| `amat` | Antimatter. A barrel other than the antimatter barrel explodes when filled with it; the fluid tank, pipette and disperser check it too. |
 | `leadcontainer` | Of the portable tanks, only the lead tank may hold it. |
-| `delicious` | A mist of the fluid heals instead of harming. |
+| `delicious` | A mist or chemical-thrower spray of the fluid heals, on top of its other effects. |
 | `noid` | No fluid identifier may name it. |
 | `nocontainer` | Has no portable container at all. |
 | `unsiphonable` | The fluid siphon ignores it. |
@@ -174,7 +175,9 @@ Pollution added per mB when the fluid is spilled (`release`) or burned (`burn`).
 "heatable": {
   "steps": [
     { "amount_req": 1, "heat_req": 200, "produces": "hbm:steam", "amount_produced": 100 },
-    { "amount_req": 1, "heat_req": 220, "produces": "hbm:hotsteam", "amount_produced": 10 }
+    { "amount_req": 1, "heat_req": 220, "produces": "hbm:hotsteam", "amount_produced": 10 },
+    { "amount_req": 1, "heat_req": 238, "produces": "hbm:superhotsteam", "amount_produced": 1 },
+    { "amount_req": 10, "heat_req": 2500, "produces": "hbm:ultrahotsteam", "amount_produced": 1 }
   ],
   "efficiency": { "BOILER": 1.0, "HEATEXCHANGER": 0.25 }
 }
@@ -272,7 +275,7 @@ data/<your ns>/fluid_property_patch/<fluid ns>/<fluid path>.json
   "remove": ["polluting"],
   "add": {
     "flags": ["leadcontainer"],
-    "traits": { "corrosive": { "rating": 60 } }
+    "traits": { "corrosive": { "rating": 80 } }
   },
   "temperature": 30
 }
@@ -282,7 +285,7 @@ data/<your ns>/fluid_property_patch/<fluid ns>/<fluid path>.json
 |---|---|
 | `remove` | Names of traits, flags or phases to take away (`"polluting"`, `"viscous"`, `"gaseous"`). |
 | `add` | The `type`, `flags` and `traits` shapes of a property file. A trait the fluid already has is replaced whole. |
-| `color`, `tint`, `temperature`, `hazard` | Optional overrides. Left out, the fluid keeps its own. |
+| `color`, `tint`, `temperature`, `hazard`, `shares` | Optional overrides. Left out, the fluid keeps its own. |
 
 How patches apply:
 

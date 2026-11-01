@@ -12,11 +12,12 @@ Tables for HBM's rituals and books, and for converting blocks with a tool.
 | `hbm:pedestal` | Pedestal rituals, revealed by clay tablets | own | first match in `order` | 17 |
 | `hbm:magic` | The Book of Boxcars | own | first match in `order` | 7 |
 | `hbm:lemegeton` | Lemegeton | own | first match in `order` | 37 |
-| `hbm:tool_conversion` | Blowtorch and Pneumatic Rivet Gun on convertible blocks | own | tool and block; last recipe id wins | 4 |
+| `hbm:tool_conversion` | Blowtorch, Acetylene Welding Torch and Pneumatic Rivet Gun on convertible blocks | own | tool and block; last recipe id wins | 4 |
 
 ## pedestal
 
-A ritual on a 3 × 3 field of pedestals.
+A ritual on a 3 × 3 grid of pedestals, run by a redstone signal to the centre one. Corners stand at x ± 2, z ± 2,
+edges three blocks out on the axes, all at the centre's height, north at the top.
 
 | Field | Type | Required | Default | Meaning |
 |---|---|---|---|---|
@@ -51,8 +52,8 @@ first ritual in `order` that matches, and a clay tablet's seeded pick of rituals
 
 ## magic
 
-The Book of Boxcars' extended crafting. The filled grid slots are read in slot order, without gaps, and must match the
-row's ingredients one for one, in order.
+The Book of Boxcars' extended crafting on a 2 × 2 grid. The filled grid slots are read in slot order, skipping empty
+ones, and must match the row's ingredients one for one, in order.
 
 | Field | Type | Required | Default | Meaning |
 |---|---|---|---|---|
@@ -90,11 +91,12 @@ The Lemegeton's one-slot conversion: each ingot or gem into the next rung of its
 
 ## tool_conversion
 
-Hitting a block with a tool, while carrying the materials, consumes the materials and replaces the block.
+Right-clicking a block with a tool, while carrying the materials, consumes the materials and replaces the block. A
+torch also spends fuel.
 
 | Field | Type | Required | Default | Meaning |
 |---|---|---|---|---|
-| `tool` | tool type | yes | | `torch` (Blowtorch) or `bolt` (Pneumatic Rivet Gun). The type list also has `screwdriver`, `hand_drill`, `defuser` and `wrench`. |
+| `tool` | tool type | yes | | `torch` (Blowtorch or Acetylene Welding Torch) or `bolt` (Pneumatic Rivet Gun). The type list also has `screwdriver`, `hand_drill`, `defuser` and `wrench`. |
 | `from` | block id | yes | | The block hit. |
 | `to` | block id | yes | | The block it becomes. |
 | `materials` | list of [ingredients](../common-fields/#ingredients) | no | none | Taken from the player's inventory. |

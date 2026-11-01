@@ -32,7 +32,8 @@ public final class SpaceBlocks {
 ```
 
 Call `SpaceBlocks.init()` from your `declare()`. Registers flush in the order they were created and entries in the order
-they were added, so registry order follows your code.
+they were added, so registry order follows your code. Each register is filled once: an entry added later (from
+`registered()`, say) or a name added twice throws.
 
 ## Typed register factories
 
@@ -71,7 +72,8 @@ one `Registrar` must share one namespace.
 | `register(registryKey, name, () -> value)` | anything else, on a register of that registry |
 
 `simpleBlock` and `simpleItem` exist because an implicitly typed lambda (`REG.block("x", p -> ...)`) would be ambiguous.
-A factory that returns a subclass may need a type witness: `REG.<MyBlock, BlockItem>blockItem(...)`.
+A factory that returns a subclass may need a type witness: `REG.<MyBlock, BlockItem>blockItem(...)`. `register` names
+`Registries.X`, so a class Dejson initialises calls `register` on the `DeferredRegister` instead (see the plain-JVM rule).
 
 ## Handle chain methods
 
@@ -92,6 +94,9 @@ surface twice fails at build time ("declared twice").
 | `.addTo(collection)` | any | adds the handle to a list |
 
 `path()`, `namespace()`, `id()` and `isBlock()` read the handle.
+
+On 1.20.5 and newer, `REG.modifyDefaultComponents(item, builder -> ...)` patches an item's default components. To
+change another mod's entry, see [Substitution](../substitution/).
 
 `Registrar.EntityHandle<E>` has `.tag(EntityTag)`, `.addTo(collection)`, `path()` and `id()`.
 
@@ -119,7 +124,8 @@ mod's namespace, so an addon finds its own textures (`<ns>:blocks/<path>`, `<ns>
 | `handheld()` / `handheld(texture)` | HBM's held full-3D item model |
 | `shares(modelId)` | an item definition naming an existing model |
 
-Block presets default to a single-variant blockstate and a block item whose definition names the block model. Change that
+Model presets default to a single-variant blockstate and a block item whose definition names the block model;
+`rendered(...)` and `statesOnly(...)` declare no item model (add `.icon(...)`). Change that
 with `.states(Variants.facing())` (or `axis()`, `uniformRange(property, from, to)`, ...), `.viaItemModel()`,
 `.directItem()` or `.noItem()`. Item presets take `.tints(Tint...)`. Two presets combine with `preset.and(other)`.
 
@@ -153,6 +159,9 @@ public static final RegistryObject<NukeAntimatter> NUKE_ANTIMATTER = REG.block("
 | `either(literal, whenSet, otherwise)` | `whenSet` while a [recipe flag](../recipes-and-data/#recipe-flags) literal holds, else `otherwise`; read at each drop |
 | `stacks(id, count, id, count, ...)` | fixed stacks |
 
+`Loot.replace("hbm", "ore_australium", Loot.self())` replaces another mod's block loot table. Call it from a class
+listed in `dejson-classes.txt`.
+
 ## Tags and tabs
 
 `BlockTag` constants: `PICKAXE`, `AXE`, `SHOVEL`, `HOE` (the `minecraft:mineable/*` tags), `NEEDS_IRON_TOOL`,
@@ -161,6 +170,11 @@ from every mod accumulate.
 
 `.tab(...)` takes any `TabTarget`. HBM's `com.hbm.creativetabs.HbmTab` lists your items in HBM's tabs: `MATERIALS`,
 `CONTROL`, `TEMPLATES`, `RESOURCES`, `BLOCKS`, `MACHINES`, `BOMBS`, `MISSILES`, `WEAPONS`, `CONSUMABLES`.
+`ModTabs.displayStacks(tab, handle, () -> stacks)` lists an item's component variants instead of its default stack. For
+vanilla's tabs use Golem Core's `dev.golem.core.registry.Tabs` (`modifyEntries`, `insertBefore`).
+
+An item worn in an armour slot without being armour implements Golem Core's `dev.golem.core.world.Wearable` and also
+gets `Armors.equippable(properties, slot, asset)` for 26.1.
 
 ## Block entities, menus, sounds and entities
 
@@ -183,8 +197,8 @@ public static final RegistryObject<MenuType<ContainerNukeAntimatter>> NUKE_ANTIM
 | `ticking(factory, clientTick, serverTick, blocks...)` | either side; null for none |
 
 A block implementing Golem Core's `TickingBlock` gets its ticker from the type. `dev.golem.core.gui.Menus` builds menu
-types whose client side receives a position (`typeWithPos`), a hand (`typeWithHand`) or an entity (`typeWithEntity`), and
-opens them on the server (`openWithPos`, `openWithHand`, `openWithEntity`).
+types whose client side receives a position (`typeWithPos`), a hand (`typeWithHand`), an entity (`typeWithEntity`) or an
+int (`typeWithInt`), and opens them on the server (`openWithPos`, `openWithHand`, `openWithEntity`, `openWithInt`).
 
 Sounds: `REG.sound("alarm.ducc")` registers `<ns>:alarm.ducc`. `assets/<ns>/sounds.json` stays an authored file.
 
@@ -199,10 +213,46 @@ public static final Registrar.EntityHandle<EntityRideableRocket> RIDEABLE_ROCKET
                 MobCategory.MISC)).fireImmune().sized(2.0F, 8.0F).clientTrackingRange(63).updateInterval(1), key));
 ```
 
+## Saving and syncing block entities
+
+A block entity extends Golem Core's `dev.golem.core.data.CompatBlockEntity` and saves in `saveData(DataOut)` /
+`loadData(DataIn)`, calling `super` first in both. Never save a number for a registry entry: use `Fluids.write/read`,
+`SavedIds.putState/getState` and `SavedIds.putEnum/getEnum`.
+
+An HBM-style machine extends `com.hbm.tileentity.TileEntityMachineBase`, which carries the inventory, ports and sync. It
+implements `getDefaultName()` (the GUI title's translation key), writes what the client needs in `serialize(buf)`, reads
+it in `deserialize(buf)`, and calls `networkPackNT()` at the end of each server tick.
+
+```java title="com/ntmspace/tileentity/atmosphere/TileEntityAirScrubber.java (shortened)"
+public TileEntityAirScrubber(BlockPos pos, BlockState state) {
+    super(AtmosphereMachines.AIR_SCRUBBER_BE.get(), pos, state, 0);
+}
+
+@Override
+public String getDefaultName() {
+    return "container.airScrubber";
+}
+
+@Override
+public void serialize(RegistryFriendlyByteBuf buf) {
+    super.serialize(buf);
+    buf.writeLong(power);
+}
+
+@Override
+protected void saveData(DataOut output) {
+    super.saveData(output);
+    output.putLong("power", power);
+}
+```
+
+Entities do the same through `dev.golem.core.data.CompatEntity`, and world-wide state is a
+`dev.golem.core.world.CompatSavedData<T>`.
+
 ## Radiation shielding and immunity
 
 A block that stops radiation implements `com.hbm.interfaces.IRadResistantBlock`. Its `isRadResistant(level, pos)` decides
-per position (HBM's doors return `true` only while closed), and `isRadShielding()` adds the `[Radiation shielding]`
+per position (HBM's doors return `true` only while closed), and `isRadShielding()` adds the `[Radiation Shielding]`
 tooltip line. Whenever the answer at a position changes (the block is placed, removed, opened or closed), call
 `RadiationSystemNT.markSectionForRebuild(serverLevel, pos)` so radiation pockets are rebuilt; without it radiation keeps
 flowing through the old gap. A block that always seals needs no code: add it to the block tag `hbm:radiation_resistant`
@@ -228,15 +278,29 @@ ClientRegistrations.renderers(r -> r.blockEntity(DriveProcessorBlocks.DRIVE_PROC
 | `ClientRegistrations.screens(screens -> screens.register(menuType, ScreenClass::new))` | a menu's screen |
 | `ClientRegistrations.renderers(r -> r.blockEntity(type, provider))` | a block entity renderer (`CompatBER`) |
 | `ClientRegistrations.renderers(r -> r.entity(type, provider))` | an entity renderer |
+| `ClientRegistrations.particles(p -> p.register(type, provider))` | a particle provider |
 | `Hud.addLast(ns, path, graphics -> ...)` | a HUD overlay drawn after vanilla's HUD |
+| `Hud.addBeforeChat(ns, path, graphics -> ...)` | a HUD overlay drawn below chat |
 | `KeyMappings.register(ns, translationKey, glfwKey, categoryPath)` | a key binding; returns a `KeyMapping` to poll with `isDown()` / `consumeClick()` |
 | `ItemModelProperties.register(ns, name, stack -> int)` | an item model property `<ns>:<name>` for item definitions to select on |
+| `ItemModelProperties.registerSelect(ns, name, stack -> string)` | a string-valued item model property |
 | `ItemModelProperties.includeItems(propertyNs, name, itemNamespaces...)` | applies another mod's property (such as `hbm:model_state`) to your items below 26.1 |
 
 `HbmEntityRenderers.addExtension(sink -> sink.register(type, provider))` binds an entity renderer inside HBM's own
 renderer registration, so HBM's renderer coverage check sees it. Call it on the client before the loader registers
 renderers. For HBM's own registries of client objects (custom item renderers, tracers, bomber skins), see
 [Registries](../registries/).
+
+### Screens and renderers
+
+A menu screen extends `dev.golem.core.gui.CompatContainerScreen<M>` and overrides 26.1's `extractBackground`,
+`extractLabels` and `extractOwnTooltip`; it draws with `dev.golem.core.gui.GuiDraw`. Before 26.1 slot items are drawn
+raised in Z, so call `GuiDraw.aboveSlots(graphics)` before drawing over a slot, and `GuiDraw.tooltipStratum(graphics)`
+before a hand-drawn tooltip panel.
+
+A block entity renderer implements `dev.golem.core.render.CompatBER<T, S>` (`extract` into a render state, then
+`submit`). A machine model extends `dev.golem.core.render.gem.GemBER<T, S>` and declares its model once in `setup`, so
+GemRender can instance it.
 
 ### Looks that depend on the world
 
@@ -297,7 +361,14 @@ public static boolean send(ServerPlayer player, int value) {
 `GolemCodec.of(type, id, encoder, decoder)` uses a plain `FriendlyByteBuf`; `GolemCodec.ofRegistry(...)` the
 registry-aware buffer (plain below 1.20.5), for payloads that write item stacks or components. Off-thread variants
 (`declarePlayToClientOffThread`, `registerPlayToClientOffThread`, `registerPlayToServerOffThread`) run the handler on
-the network thread and give it the payload only. Keep a payload's id stable once released.
+the network thread and give it the payload only (on the server, also the sender's UUID). Declare and register a payload
+with the same variant. Keep a payload's id stable once released.
+
+## Commands
+
+Register server commands with `dev.golem.core.command.CompatCommands.server(dispatcher -> ...)` from `declare()`, and
+gate them with `dev.golem.core.command.Permissions` (`gamemasters()`, `level(int)`), which works on every node. Client
+commands use `CompatCommands.client(...)`.
 
 ## Dejson: what to declare and what to author
 
@@ -334,6 +405,8 @@ assets/ntmspace/models/block/vinyl_vine.json
   build on an unlisted authored file, and on a listed path that no longer exists.
 - An authored file at a declared path silently wins over the declaration. When you take a file back, delete its
   declaration in the same change.
+- `golem.build.dejson.unownedFolders` in `gradle.properties` leaves folders that hold no models (exported animations)
+  out of the ownership check.
 - Run `:26.1-neoforge:dejsonVerify` after declaring: it is the check that every declared texture exists.
 
 ## The plain-JVM rule

@@ -31,7 +31,7 @@ JSON's `"type"`. Rows go in `data/<any ns>/recipe/<any subfolder>/`.
 
 Golem Core keeps one snapshot of the rows per table: on the server rebuilt after every reload, on a client from its own
 sync packet. Machines read `entries()` and rebuild their lookup indexes when `changed` fires. Every table is also a
-KubeJS recipe type with no extra code.
+KubeJS recipe type with no extra code, where KubeJS exists.
 
 ### GenericRecipe tables
 
@@ -80,8 +80,9 @@ filled. Constructors:
 | `DataGenericRecipes(namespace, name, () -> codec, RecipeFields extras)` | your codec, with your extra keys stated for scripts |
 
 Override points: `arrange(List<GenericRecipe> rows)` adds rule rows or replaces rows before they become the table;
+`derivedInputRevision()` changes when other data `arrange` reads changes;
 `rebuilt()` derives indexes after each rebuild. `typedRows()` returns the rows in display order;
-`registerRecipes()` loads them if nothing has yet.
+`registerRecipes()` loads them if nothing has yet, or if a flag or that revision changed.
 
 A subclass with fields of its own uses `GenericRecipeCodec.codec(factory, extras, extract, apply)`: `extras` is a
 `MapCodec<E>` for the extra keys in the same JSON object. `GenericRecipeCodec.codec(factory)` is the plain codec for a
@@ -117,9 +118,16 @@ A table that states nothing still works from scripts: every codec key becomes a 
 ### Recipe flags
 
 `RecipeTables.flag(name, () -> boolean)` declares a flag. Any recipe file (of any type) that lists
-`"golem:requires": ["name"]` (or `"!name"`) is removed after each datapack load while the literal fails. Values are read
-at each load, so a config change applies at the next `/reload`. HBM's generic rows use their own `requires` field, read
-on every rebuild.
+`"golem:requires": ["name"]` (or `"!name"`) is removed after each datapack load unless every literal holds; an
+undeclared flag counts as failing. Values are read at each load, so a config change applies at the next `/reload`. HBM's
+generic rows use their own `requires` field, read on every rebuild.
+
+## Declaring a data folder
+
+For other data, Golem Core's `dev.golem.core.data.DataFiles.folder(folder, files -> ...)` hands every
+`data/<any ns>/<folder>/*.json` to your code, keyed `<ns>:<path>`, on the server after each load and on each client after
+sync. The map holds the whole folder each time, so replace your state. `stackedFolder` gives every pack's copy of each
+file (HBM's `item_pool`); `folder` only the top one (HBM's `fluid_property`).
 
 ## Writing rows in Java
 
@@ -138,6 +146,7 @@ written with the table's own codec, so the files are exactly what a datapack wou
 | `registerDefaults()` | abstract: add every row |
 | `register(id, row)` | adds `<id>.json` |
 | `nextOrder()` | the position the next row takes |
+| `orderAfterBase(row -> row.order)` | a position after all of the base mod's rows |
 | `remove(recipeId)` | removes another mod's row (`hbm:press/plate_titanium`); written to your `recipe_removals/<table>.json` |
 | `loaded(recipeId)` | a row as the generating server loaded it, before any removal; fails if it does not exist |
 
@@ -150,7 +159,7 @@ public final class PressTable extends RecipeSource<Row> {
 
     @Override
     protected void registerDefaults() {
-        makeRecipe(StampType.PLATE, tag("c:ingots/nickel"), item("ntmspace:plate_nickel"), 1,
+        makeRecipe(StampType.PLATE, tag("c:ingots/nickel_pure"), item("ntmspace:plate_nickel"), 1,
                 after("hbm:press/plate_titanium"));
     }
 
@@ -178,8 +187,10 @@ For a `DataGenericRecipes` table, extend HBM's `GenericTableSource<T>`. Rows rea
 | `orderOf(recipeId)` | the `order` of a loaded row |
 | `ordered()` | override to return false for a table looked up by input, where position means nothing |
 | `id(recipe)` | override to change the file id |
+| `orderStride()` | override to space this table's rows apart (1 by default) |
+| `registerAfter(anchor, id, recipe, stride)` | adds the row right after the loaded row `anchor` of a strided table |
 
-Each registered row gets `order = nextOrder()` while `ordered()` is true.
+Each registered row gets `order = nextOrder() * orderStride()` while `ordered()` is true.
 
 ```java title="com/ntmspace/recipes/tables/CryoDistillTable.java (shortened)"
 public final class CryoDistillTable extends GenericTableSource<GenericRecipe> {
@@ -210,7 +221,8 @@ builds an `ItemStack` while it is read, because 26.1 decodes recipes before item
 ### Placing rows among HBM's
 
 A row placed among HBM's should take the position of the HBM row it follows or replaces, so it stays put when HBM
-reorders. Rows of equal `order` sort by recipe id.
+reorders. Rows of equal `order` sort by recipe id. HBM's assembly machine rows are 256 apart
+(`AssemblyMachineRecipes.ORDER_STRIDE`), so use `registerAfter` there.
 
 ```java title="com/ntmspace/recipes/tables/ChemicalPlantTable.java (shortened)"
 @Override
@@ -255,6 +267,7 @@ Ready-made subclasses:
 |---|---|
 | `dev.golem.core.data.DataMapSource<V>` | a data map file, or with `patch = true` your patch of another mod's map ([Data maps](../java-data-maps/)) |
 | `dev.golem.core.world.RemovalSource` | `recipe_removals` lists for recipes that are not a table source's (crafting, smelting) |
+| `dev.golem.core.world.EntityLootData` | entity loot tables |
 
 ```java title="com/ntmspace/recipes/data/SpaceRemovals.java (shortened)"
 public final class SpaceRemovals extends RemovalSource {
@@ -360,4 +373,33 @@ public static void declare() {
 | `requires(recipe, literals...)` | adds `"golem:requires"` (see recipe flags above) |
 
 A replaced HBM crafting recipe is removed through a `RemovalSource` or a `recipe_removals` file, never by a file at HBM's
-path: pack order between mods is not reliable (Fabric 1.20.1 orders mod packs by mod list).
+path: pack order between mods is not reliable (Fabric 1.20.1 serves all mods as one pack).
+
+## Recipe viewers
+
+Rows you add to HBM's tables show in HBM's JEI and REI categories with no code. A table of your own needs a category,
+declared once through Golem Core's viewer-neutral `dev.golem.core.viewer` package: a `ViewerType`, a `ViewerCategory`
+(HBM's `com.hbm.handler.jei.JEIUniversalHandler` draws like HBM's machine pages) and a client-only `ViewerPlugin`.
+
+```java title="com/ntmspace/jei/SpaceJeiCommon.java (shortened)"
+public static final ViewerType<GenericRecipe> CRYO_DISTILL = ViewerType.create(NtmSpace.MOD_ID, "cryo_distill", GenericRecipe.class);
+
+public static final ViewerPlugin VIEWER = new ViewerPlugin() {
+    @Override
+    public void categories(Categories reg) {
+        cryo = new SpaceTableCategory<>(CRYO_DISTILL, "Cryogenic Distillation", CryoRecipes.INSTANCE, false,
+                new ItemStack(SpaceMachines.MACHINE_CRYO_DISTILL.get()), 10);
+        reg.add(cryo);
+    }
+
+    @Override
+    public void recipes(Recipes reg) {
+        reg.add(CRYO_DISTILL, cryo.buildRecipes());
+    }
+};
+```
+
+Each viewer then needs a small plugin class compiled only where it is present: a JEI `IModPlugin` forwarding to
+`dev.golem.core.jei.JeiViewer`, and REI plugins extending `dev.golem.core.rei.ReiClientPlugin` / `ReiCommonPlugin`.
+Items whose stacks differ only by components need `dev.golem.core.viewer.Subtypes` declarations, or both viewers merge
+them.

@@ -18,11 +18,16 @@ never by number.
 // com.hbm.inventory.fluid.Fluids
 public static synchronized FluidType register(String namespace, String name, int color)
 public static synchronized void declareVanilla(String namespace, List<FluidType> fluids)
+public static synchronized void orderAfter(FluidType fluid, FluidType anchor)
+public static synchronized void registerAlias(Supplier<? extends Fluid> resource, Supplier<FluidType> kind)
 ```
 
 `register` creates `<namespace>:<lower-case name>`, after HBM's own fluids. Call it at mod construction. A second
 registration of the same id throws. `declareVanilla` makes your fluids vanilla `Fluid`s too (Golem Core `TokenFluids`).
 Without it, recipe JSON naming `<ns>:<name>` and other mods' fluid APIs cannot see them.
+
+`orderAfter` places a fluid after another in the fluid selectors. `registerAlias` makes HBM's networks treat a placeable
+world fluid (Golem Core `WorldFluids`) as one of its fluids, as NTM: Space does for its mercury sea.
 
 ```java title="com/ntmspace/fluid/SpaceFluids.java (shortened)"
 public final class SpaceFluids {
@@ -45,13 +50,14 @@ public final class SpaceFluids {
 }
 ```
 
-Order matters: register your trait types first, then the fluids, then apply the bundled files, then declare them as
-vanilla fluids.
+Order matters: register your trait types before the first property file is read, then apply the bundled files, then
+declare the fluids as vanilla fluids.
 
 ## Properties
 
 A fluid's colour, tint, temperature, phases, flags, traits and hazard diamond come from
-`data/<ns>/fluid_property/<name>.json`, in the same schema as HBM's files. Datapacks may replace them.
+`data/<ns>/fluid_property/<name>.json`, in the same schema as HBM's files. Datapacks may replace them. `"shares"` names
+fluid tags whose fluids count as this one.
 
 ```java
 // com.hbm.inventory.fluid.FluidProperties
@@ -79,7 +85,7 @@ Ship a patch under your own namespace:
 ```
 
 A patch may also hold `"remove": [names]` (traits, flags or phases) and the overrides `"color"`, `"tint"`,
-`"temperature"` and `"hazard"`. After every load each patched fluid starts again from its own file, then takes every
+`"temperature"`, `"hazard"` and `"shares"`. After every load each patched fluid starts again from its own file, then takes every
 patch in patching-namespace order: removals, additions, then overrides. Two mods patching one fluid apply in namespace
 order (`ntmprobe` before `ntmspace`), so a trait both add is the later namespace's. A patch naming an unregistered fluid
 is ignored.
@@ -115,8 +121,8 @@ Read a trait in code with `fluid.hasTrait(FT_Rocket.class)`.
   before the first resource load. It generates one tinted sprite per fluid, `<ns>:items/fluid_icon_<key>`.
 - **Fluid tank skins**: `assets/<ns>/textures/models/tank/tank_<key>.png`. A fluid without one shows `tank_none`.
 
-Container colours (canisters, gas tanks) are the data map `hbm:fluid/fluid_containers`; add yours with a patch
-(see [Data maps](../java-data-maps/)).
+Container colours (canisters, gas tanks) are the data map `hbm:fluid_containers` on the fluid registry; add yours with
+a patch (see [Data maps](../java-data-maps/)).
 
 ## Connecting to HBM's networks
 
@@ -135,6 +141,8 @@ The interfaces are in `com.hbm.api.fluidmk2` and `com.hbm.api.energymk2`.
 | `IFluidStandardSenderMK2` | implements the provider from `FluidTankNTM[] getSendingTanks()` |
 | `IFluidStandardTransceiverMK2` | both of the above |
 | `IFluidConnectorBlockMK2` | for a block (a multiblock cell with no block entity): `canConnect(FluidType type, BlockGetter world, int x, int y, int z, ForgeDirection dir)` |
+| `IFluidDirectionalMK2` | a role per face: `providesOn(side)`, `receivesOn(side)` |
+| `IFluidMultiUserMK2` | several fluid users: `fluidUserAt(BlockPos pos, Direction face)` |
 
 Pressure ranges from 0 to `IFluidUserMK2.HIGHEST_VALID_PRESSURE` (5).
 
@@ -201,6 +209,9 @@ public class TileEntityAirScrubber extends TileEntityMachineBase implements IFlu
 HBM's ducts deliver into other mods' tanks themselves (`com.hbm.capability.ForeignFluidReceiver`): receive only, at
 pressure 0, so a duct never pulls from a foreign tank. Cables likewise feed other mods' energy machines.
 
+For other mods' cables to reach your machine's power, its block implements `com.hbm.capability.ICapabilityBlock` and
+returns `MachineCaps.of(MY_BE).powerIn().fe()` (or `.powerOut()`) from `caps()`.
+
 The other direction, other mods' pipes, storage networks and autocrafters reaching **your** blocks, goes through Golem
 Core's exposure facades. HBM registers them only for blocks in the `hbm` namespace, so an addon makes the same calls for
 its own blocks. Call each once from `declare()`; the block predicate is evaluated when the loader asks, so it may name
@@ -209,25 +220,25 @@ blocks your registration has not filled yet.
 | Call | Exposes |
 |---|---|
 | `FluidExposure.exposeBlocks(ports, blocks)` (`dev.golem.core.fluid`) | a block's tanks on each loader's fluid capability (NeoForge `Capabilities`, Forge `ForgeCapabilities`, Fabric `FluidStorage`) |
-| `FluidExposure.exposeItems(contract, items)` | fluid container items |
+| `FluidExposure.exposeItems(contract, items)` | fluid container items (HBM already exposes any `IFillableItem`) |
 | `ItemExposure.exposeAutomation(blocks, contentsAt)` (`dev.golem.core.world`) | a block's container on a face, by a hopper's rules: pipes and storage networks such as Refined Storage |
 | `ItemExposure.exposeContents(blocks, contentsAt)` | a side-less, read-only view for viewers such as hologram mods |
 | `CraftingMachines.exposeBlocks(ports, blocks)` (`dev.golem.core.autocraft`) | a machine AE2 pattern providers push whole jobs into (`CraftingMachine`: `acceptsPlans()`, `push(CraftingPlan)`, `icon()`) |
 | `ItemStores.exposeBlocks(ports, blocks)` (`dev.golem.core.storage`) | a block an AE2 storage bus reads as storage (`ItemStore`: `insert`, `extract`, `list`, `name`) |
 
-HBM's own answers are public and work for any block entity on HBM's interfaces, so an addon can reuse them:
+HBM's own answers are public and work for any block on HBM's interfaces, so an addon can reuse them:
 
 ```java
-Predicate<Block> mine = block -> block instanceof EntityBlock
-        && MyAddon.MOD_ID.equals(BuiltInRegistries.BLOCK.getKey(block).getNamespace());
-FluidExposure.exposeBlocks(ForeignFluids.PORTS, mine);              // the machine's getDemand/transferFluid, pressure 0
-ItemExposure.exposeAutomation(mine, ForeignItems::hopperContainerAt);
+ForeignFluids.registerMachines(MyAddon.MOD_ID);   // as a duct sees them, pressure 0
+ForeignItems.registerContents(MyAddon.MOD_ID);    // the side-less read-only view
+ItemExposure.exposeAutomation(block -> MyAddon.MOD_ID.equals(BuiltInRegistries.BLOCK.getKey(block).getNamespace()),
+        ForeignItems::hopperContainerAt);
 ```
 
 `ForeignFluids.PORTS` offers a face only where one of the machine's ports reaches it, with the same roles as for a duct.
 For a recipe-module machine, `com.hbm.handler.ae2.NTMCraftingMachine(blockEntity, module, blueprintSlot)` is HBM's
 `CraftingMachine`. AE2 exists on the NeoForge nodes and both 1.20.1 nodes (`CraftingMachines.available()`); on 1.20.1
-Forge the AE2 and item facades reach only blocks with a block entity. Fabric's transfer API already reads `Container`
+Forge the fluid, item and AE2 facades reach only blocks with a block entity. Fabric's transfer API already reads `Container`
 block entities without any call.
 
 ### Block-info overlays, computers and storage cells

@@ -13,7 +13,9 @@ You need a JDK to start Gradle (any of 17, 21 or 25). Gradle downloads the Java 
 21, 1.20.1 on 17).
 
 ```bash
+{{#example}}
 ./gradlew :{{activeNode}}:dejsonVerify   # every declared texture exists
+{{/example}}
 ./gradlew :{{activeNode}}:runClient      # start a dev client
 ./gradlew chiseledBuild                  # build every node
 ```

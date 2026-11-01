@@ -13,8 +13,8 @@ The [overview](../overview/) explains the data map file format. How fast radiati
 `data/hbm/value_maps/worldgen/biome/ambient_radiation.json`. Registry: biome; keys are biome ids or `#biome tags`.
 HBM ships no entries.
 
-Radiation an entity takes every second while it stands in the biome. Creative players and radiation-immune mobs are
-spared.
+Radiation an entity takes every second while it stands in the biome, before armor reduces it. Creative and spectator
+players and radiation-immune mobs are spared.
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
@@ -52,7 +52,8 @@ apply, the higher one counts.
 
 ## radiation_transformation
 
-`data/hbm/value_maps/entity_type/radiation_transformation.json`. Registry: entity type. HBM ships 4 entries.
+`data/hbm/value_maps/entity_type/radiation_transformation.json`. Registry: entity type; keys are entity type ids or
+`#entity type tags` (a type's own id beats a tag). HBM ships 4 entries.
 
 A mob that has taken enough radiation turns into another mob.
 
@@ -67,6 +68,8 @@ At or above the threshold the mob either transforms or takes the fallback damage
 tick. The new mob appears where the old one stood, facing the same way; name, equipment and other data are not carried
 over.
 
+Only mobs transform, and `result` must be a mob type.
+
 ```json title="data/hbm/value_maps/entity_type/radiation_transformation.json (HBM's)"
 {
   "values": {
@@ -78,7 +81,8 @@ over.
 }
 ```
 
-The entry matches the exact type, so another mod's cow does not turn into a mooshroom unless it has an entry of its own.
+An id entry matches the exact type, so another mod's cow does not turn into a mooshroom unless it has an entry of its
+own or is in a tag that has one.
 
 ## Radiation-immune mobs
 

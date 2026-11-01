@@ -29,7 +29,7 @@ One row per pseudo-fluid.
 | `produced` | int | yes | | mB of the `next` pseudo-fluid made per operation. |
 | `next` | string | no | none | The pseudo-fluid name it becomes, passed to the next centrifuge. |
 | `high_speed` | boolean | no | `false` | Needs the centrifuge's speed upgrade. |
-| `outputs` | list of item outputs (`"id"` or `{"id", "count"}`) | yes | | Items made per operation. |
+| `outputs` | list of item outputs (`"id"` or `{"id", "count"}`) | yes | | Items made per operation, 1 to 4 (the output slots). |
 
 ```json title="data/hbm/recipe/pseudo_fluid/nuf6.json (HBM)"
 {
@@ -51,6 +51,8 @@ Notes:
 - A file with a new `name` creates a new pseudo-fluid. Its display name is the translation key
   `hbmpseudofluid.<name in lower case>`; add it in a resource pack.
 - A pseudo-fluid whose file is removed has no values (nothing consumed or produced), so the chain stops there.
+- The last centrifuge of a `LEUF6` chain turns each 600 mB of output into 6 `hbm:nugget_uranium_fuel` and 1
+  `hbm:fluorite`. That is code, not `leuf6.json`.
 - Rows are read in recipe-id order; a second file with the same `name` overwrites the first's values, and the last
   `from` for a real fluid wins.
 

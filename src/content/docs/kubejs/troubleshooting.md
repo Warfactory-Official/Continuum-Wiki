@@ -66,7 +66,8 @@ The adapter converts what KubeJS hands it into mB (`amount × 1000 / bucket`, ro
 
 Two forms mean the same on every target:
 
-- HBM's plain object, which is written unchanged and is always mB: `{type: 'hbm:oxygen', amount: 500}`.
+- HBM's plain object, which is written unchanged and is always mB: `{type: 'hbm:oxygen', amount: 500}` (fluid-stack
+  fields only).
 - A bare fluid id, which is one bucket (1000 mB): `'hbm:oxygen'`.
 
 Fields that hold only a fluid id (for example a refinery's `input`) ignore the amount entirely.
@@ -78,14 +79,17 @@ A typed value the field cannot hold fails with the table id, the field and the r
 ```
 hbm:shredder.input: this input takes no count (got 2)
 hbm:press.output: this output takes no chance: minecraft:diamond
+hbm:press.output: this output takes no item data: minecraft:diamond_sword
+hbm:lemegeton.output: this output takes no count (got 2)
 hbm:cyclotron.particle: this input takes an item, not the tag #minecraft:logs
 hbm:annihilator.tag: this input takes a tag, not the item minecraft:stone
 hbm:press.input: takes one item or one tag, not ...
 hbm:press.input: empty ingredient: ...
 ```
 
-The fix is in the field's form ([Signatures](../recipe-scripts/#signatures)): drop the count, use one item instead of a tag, or
-write the value as a plain object in HBM's JSON form.
+The fix is in the field's form ([Signatures](../recipe-scripts/#signatures)): drop the count, use one item instead of a tag,
+drop the stack's data, or write the value as a plain object in HBM's JSON form. Only KubeJS 6 outputs carry a chance
+(`withChance`).
 
 `empty ingredient`, `empty item` and `empty fluid` usually mean an id that does not exist on this target (a typo, or an
 item from a mod that is not installed).
@@ -95,15 +99,18 @@ the log, like a broken datapack file.
 
 ## A recipe works but the machine finishes instantly or uses no power
 
-A generic-table recipe (chemical plant, assembler, ...) without `.duration(...)` and `.power(...)` gets 0 for both. Set
-them.
+A generic-table recipe (chemical plant, assembler, ...) without a duration and power (arguments 6 and 7, or
+`.duration(...)` and `.power(...)`) gets 0 for both. Set them.
 
 ## `HBM.contaminate` returns false
 
 It returns `false` when the dose did not get through: on a client, for an unknown hazard or protection name, for a
 spectator or creative player (except with `NONE` and `DIGAMMA2`), for a player whose armour blocks it, for a player in
-the first 200 ticks after joining or respawning, and for radiation on a radiation-immune entity. Use
-`HBM.addRadiation` to skip all of these.
+the first 200 ticks after joining or respawning, and for radiation or neutron doses on a radiation-immune entity. Use
+`HBM.addRadiation` to skip all of these but the client.
+
+With the `RADIATION_00_enableContamination` config off, entity radiation is never stored, even when `contaminate`
+returns `true`.
 
 ## An event never fires
 
@@ -111,7 +118,8 @@ the first 200 ticks after joining or respawning, and for radiation on a radiatio
 - `entityIrradiated` does not fire when the `RADIATION_00_enableContamination` config is off, for `HBM.addRadiation`,
   or for doses of 0.
 - `bombDetonated` covers detonators only, not redstone.
-- `explosion` covers HBM's own explosions, not vanilla TNT or creepers. Nuclear blasts are `nuclearBlast`.
+- `explosion` covers HBM's `vnt` and `large` explosions, not vanilla TNT, creepers or HBM's special blasts (balefire,
+  F.L.E.I.J.A., ...). Nuclear blasts are `nuclearBlast`.
 
 ## A data file in kubejs/data has no effect
 

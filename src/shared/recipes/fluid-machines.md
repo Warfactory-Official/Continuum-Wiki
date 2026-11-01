@@ -22,10 +22,10 @@ None of these tables has `requires`; only `electrolyser_metal` has `order`.
 | Field | Type | Required | Default | Meaning |
 |---|---|---|---|---|
 | `input` | fluid id | yes | | The fluid compressed. |
-| `pressure` | int | no | `0` | The pressure the input has before compressing. |
+| `pressure` | int | no | `0` | The pressure the input has before compressing, 0 to 4. |
 | `amount` | int | yes | | mB of input per operation. |
 | `output` | [fluid stack](../common-fields/#fluid-stacks) | yes | | The result, with its new `pressure`. |
-| `duration` | int | yes | | Ticks per operation. |
+| `duration` | int | yes | | Ticks per operation, before speed and overdrive upgrades. |
 
 ```json title="data/hbm/recipe/compressor/petroleum_0.json (HBM)"
 {
@@ -38,7 +38,8 @@ None of these tables has `requires`; only `electrolyser_metal` has `order`.
 ```
 
 **Most fluids have no row.** For a fluid and pressure without a row, the compressor uses 1.7's generic step, which is
-code: 1000 mB in, 1000 mB of the same fluid out at pressure + 1. That is how crude oil reaches pressure 2 for the
+code: 1000 mB in, 1000 mB of the same fluid out at pressure + 1, in 100 ticks before upgrades. That is how crude oil
+reaches pressure 2 for the
 vacuum refinery and hydrogen pressure 1 for the hydrotreater. The rows are the fluids that change in other ways when
 compressed (HBM's blood at pressure 3 becomes heavy oil). One row per input fluid and pressure; if two files have the
 same pair, the one whose recipe id sorts last wins.
@@ -116,9 +117,11 @@ How an item is looked up, as in 1.7:
 
 1. a row for that exact item;
 2. otherwise the first tag row (in recipe-id order) whose tag holds the item;
-3. otherwise, for any food, 1.7's fallback (code): Salient Green (`hbm:salient`), nutrition × saturation modifier × 20 mB.
+3. otherwise, for any food, 1.7's fallback (code): Salient Green (`hbm:salient`), nutrition × saturation modifier × 20 mB, rounded down (a food worth 0 mB is refused).
 
 For one item or one tag, the row whose recipe id sorts **first** wins. Remove HBM's row to replace it.
+
+Rows have no duration: the liquefactor and the solidifier take 60 ticks per item, 15 fewer per speed upgrade.
 
 ## solidification
 

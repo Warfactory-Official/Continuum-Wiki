@@ -100,8 +100,8 @@ KubeJS 8.0.6 crashes on the first world load with NeoForge 26.1.2.110 or newer. 
 vanilla's 4-argument `RegistryDataLoader.load`; NeoForge 26.1.2.110 patched that call to 5 arguments, so the mixin finds
 no target ("Scanned 0 target(s)"). This is a KubeJS bug, not an HBM one, and KubeJS's source already has the fix.
 
-Until a KubeJS release with the fix is out, run NeoForge **26.1.2.109** in a KubeJS pack. NTM - Continuum and Golem Core
-accept NeoForge 26.1.2.109 and newer on 26.1 for this reason, even though they are built against a newer NeoForge.
+Until a KubeJS release with the fix is out, run NeoForge **26.1.2.109** in a KubeJS pack. NTM - Continuum, NTM: Space and
+Golem Core accept NeoForge 26.1.2.109 and newer on 26.1 for this reason, even though they are built against a newer NeoForge.
 Packs without KubeJS can use any NeoForge from 26.1.2.109 up.
 
 ## Load order
@@ -113,10 +113,11 @@ mod was set up before KubeJS. Golem Core handles this for you:
 - On Fabric (and as a second guard on Forge 1.20.1, which constructs mods in parallel), Golem Core's KubeJS plugin runs
   the pending declarations itself before KubeJS asks for them.
 
-If something still loads late, the log says so:
+If something still loads late, the log says so, once for the `HBMEvents` group and once for the `HBM` global:
 
 ```
 Script group HBMEvents was declared after KubeJS loaded its plugins: startup scripts cannot see it (is its mod ordered BEFORE kubejs?)
+Script binding HBM was declared after KubeJS loaded its plugins: startup scripts cannot see it (is its mod ordered BEFORE kubejs?)
 ```
 
-Server and client scripts still get the group in that case; only startup scripts miss it.
+Server and client scripts still get both in that case; only startup scripts miss them.

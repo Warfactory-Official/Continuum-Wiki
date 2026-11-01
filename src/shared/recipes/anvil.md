@@ -31,7 +31,7 @@ both slots and whose `tier` the anvil reaches.
 | `output` | item stack | yes | | The product. |
 | `left` | ingredient | yes | | Left slot, with its count. |
 | `right` | ingredient | yes | | Right slot, with its count. |
-| `hot` | boolean | no | `false` | Both inputs must be hot (heated) items; the output takes their averaged heat. |
+| `hot` | boolean | no | `false` | Heatable inputs must be at least half hot; a heatable output takes their averaged heat. |
 | `shapeless` | boolean | no | `false` | The two inputs may also be swapped. |
 | `order` | int | no | after HBM's | Order in the anvil and recipe viewers. |
 
@@ -66,11 +66,11 @@ by its **id** (`hbm:anvil_construction/chimney_brick`).
 | `order` | int | no | after HBM's | List order. |
 
 An output is an object (not a bare string): `{"id", "count", "item_data", "chance"}`, where `chance` (0 to 1,
-default 1) is the chance to get it.
+default 1) is the chance to get it. It also takes [raw item data](../common-fields/#raw-item-data).
 
 Without `overlay`, it follows the shape: one input and one output is `smithing`, several inputs and one output
 `construction`, one input and several outputs `recycling`, anything else `none`. A `recycling` row shows its input
-as the icon.
+as the icon, or its first output if the input is a tag.
 
 ```json title="data/hbm/recipe/anvil_construction/chimney_brick.json (HBM)"
 {

@@ -14,8 +14,6 @@ const rows: [string, (node: string) => string][] = [
 	['loader', (n) => `${loader(n)?.[0]}=${loader(n)?.[1]}`],
 	['loader range / API', (n) => `${loaderRange(n)?.[0]}=${loaderRange(n)?.[1]}`],
 	['deps.jei_mc / deps.jei', (n) => `${prop(n, 'deps.jei_mc')} / ${prop(n, 'deps.jei')}`],
-	['deps.golemcore', (n) => prop(n, 'deps.golemcore') ?? ''],
-	['deps.hbm', (n) => prop(n, 'deps.hbm') ?? ''],
 	['deps.gemrender', (n) => prop(n, 'deps.gemrender') ?? ''],
 ];
 ---

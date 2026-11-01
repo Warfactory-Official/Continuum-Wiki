@@ -26,9 +26,8 @@ ServerEvents.recipes(event => {
 Each table states its fields (its JSON keys). Golem Core builds the script function from them:
 
 1. **Required fields first**, in the order the table states them, then **optional fields**, in stated order.
-2. Every field is also a **builder method**: `.duration(40)`, `.power(100)`. A field whose name has an underscore
-   answers to both spellings: `.input_items(...)` and `.inputItems(...)`, `.solid_fuel_energy(...)` and
-   `.solidFuelEnergy(...)`.
+2. Every field is also a **builder method**: `.duration(40)`, `.power(100)`. Builder methods are camelCase:
+   `.inputItems(...)`, `.solidFuelEnergy(...)`. Only KubeJS 6 (1.20.1) also takes the snake_case spelling.
 3. **Generic tables** (assembler, chemical plant, PUREX and the others listed [below](#generic-tables)) have one
    required field, `name`, so their first argument is the row's name. Everything else is optional and usually set with
    builder methods.
@@ -79,9 +78,7 @@ A plain JS object (or a JSON element) given for a field is written **unchanged**
 HBM's special forms, which have no KubeJS type:
 
 ```js
-// HBM's counted ingredient form, a tag with a count
-event.recipes.hbm.press('minecraft:emerald', {ingredient: 'minecraft:gold_block', count: 2}, 'flat')
-// a material-and-shape input (steel ingots)
+// a material-and-shape input (steel ingots), then HBM's counted ingredient form
 event.recipes.hbm.arc_welder('hbm:fuel_tank_large',
     [{material: 'steel', shape: 'ingot', count: 8}, {ingredient: '#c:plates/saturnite', count: 12}], 200, 5000)
 // a pressurized fluid
@@ -118,8 +115,12 @@ event.recipes.hbm.assembly_machine('kjs.lav150')
 ```
 
 The row stores it as the target's own spelling, `components` (1.20.5+) or `nbt` (an SNBT string, 1.20.1), next to
-`id` and `count`. A field whose form cannot hold data (a record table's single output) rejects such a stack with
-`this output takes no item data: ...` instead of dropping it. Copy a stack's exact component string with `/kubejs hand`.
+`id` and `count`. Every other item output rejects such a stack with `this output takes no item data: ...` instead of
+dropping it. Copy a stack's exact component string with `/kubejs hand`.
+
+The record tables whose JSON takes data on an output (`press`, `ammo_press`, `arc_welder`, `breeder`, `combination`,
+`particle_accelerator`, `sawmill`, `soldering`, `anvil_smithing`, `anvil_construction`) take it as a plain object:
+`{id: 'minecraft:iron_pickaxe', components: {'minecraft:damage': 3}}` (`nbt: '{Damage:3}'` on 1.20.1).
 
 You can also write a whole recipe as JSON with KubeJS's own `event.custom`:
 
@@ -132,16 +133,16 @@ event.custom({
 }).id('kubejs:press_resin')
 ```
 
-Golem Core also accepts a single plain object as the whole row (`event.recipes.hbm.press({...})`) for tables whose
-function has no one-argument form. That excludes the generic tables, whose one-argument form is `(name)`; use
-`event.custom` there.
+KubeJS also takes a single plain object as the whole row (`event.recipes.hbm.press({...})`) for tables whose
+function has no one-argument form. That excludes the tables with one required field (the generic tables,
+`annihilator`, `arc_furnace`, `combination`, `pyrolysis`); use `event.custom` there.
 
 ## Removing and replacing
 
 ```js
 ServerEvents.recipes(event => {
   // by recipe id (HBM's ids are hbm:<table>/<name>)
-  event.remove({id: 'hbm:press/ball_resin'})
+  event.remove({id: 'hbm:press/briquette_lignite'})
   // by table and output
   event.remove({type: 'hbm:press', output: 'hbm:biomass_compressed'})
   // by input, in every HBM shredder recipe
@@ -152,13 +153,15 @@ ServerEvents.recipes(event => {
 ```
 
 Fields that hold item or fluid inputs take part in `input:` filters and `replaceInput`; item and fluid outputs in
-`output:` filters and `replaceOutput`. A generic table's `icon` takes part in neither.
+`output:` filters and `replaceOutput`. An `icon` and the fields marked raw JSON in the [signatures](#signatures) take
+part in neither, so remove SILEX, crucible and rotary furnace rows by id.
 
 When a replacement names one item and the original had a count (or a chance), the count and chance stay:
 replacing `{ingredient: 'minecraft:jungle_log', count: 4}` with `'minecraft:oak_log'` gives 4 oak logs.
 
-A row written in one of HBM's special forms (a material-and-shape input, a weighted SILEX output, a pressurized fluid, an
-output with item data) is not matched by item or fluid filters. It is never rewritten either. Remove such a row by id.
+A value written in one of HBM's special forms (a material-and-shape input, a typed `hbm:*` ingredient, a `{tag}` output,
+a pressurized fluid, an output with `item_data`) is not matched by item or fluid filters. It is never rewritten either.
+Remove such a row by id. An output with `components` (`nbt` on 1.20.1) matches like a plain output.
 
 A field that holds a fluid id alone (no amount, for example the refinery's `input`) matches a fluid filter as one bucket.
 
@@ -177,8 +180,8 @@ event.recipes.hbm.cyclotron('hbm:powder_neodymium', 'hbm:powder_cerium', '#minec
 ```
 
 Other messages: `empty ingredient: ...`, `empty item: ...`, `empty fluid: ...` (an unknown id), `takes one item or one
-tag, not ...` (a multi-item ingredient), `this output takes no chance: ...`, `this output takes no count`,
-`this output takes no item data: ...`.
+tag, not ...` (a multi-item ingredient), `this input takes a tag, not the item ...` (an item given to the annihilator's
+`tag`), `this output takes no chance: ...`, `this output takes no count`, `this output takes no item data: ...`.
 
 Plain objects are not checked by the script function. A row that is wrong inside (a bad stamp name, an unknown
 material, a missing key in a plain object) fails when the table reads it, and the error shows up in the log like a broken
@@ -189,7 +192,8 @@ datapack file's.
 `table(required...)` shows the positional arguments. The optional fields follow in the order shown and are also builder
 methods (with camelCase forms for names with underscores). The value form of each field is in brackets where it is
 narrower than the defaults above. `order` (a number) is the row's position in the machine's list; rows without one come
-last. `requires` names the 1.7 config switches a row depends on; leave it out for a row that is always on.
+last. `requires` lists the 1.7 config switches or `#` item tags a row depends on, each negated with `!` if needed; leave
+it out for a row that is always on. The crystallizer's `requires` is one tag id without `#`.
 
 ### Fluid tables
 
@@ -204,7 +208,7 @@ last. `requires` names the 1.7 config switches a row depends on; leave it out fo
 | `gas_centrifuge` | `outputs` [list of stack], `input` [fluid stack], `centrifuges` | `high_speed` |
 | `hydrotreating` | `outputs` [list of fluid stack], `input` [fluid id], `hydrogen` [fluid stack] | |
 | `liquefaction` | `output` [fluid stack], `input` [item or tag] | |
-| `pyrolysis` | `duration` | `output_item` [stack], `output_fluid` [fluid stack], `input_item` [ingredient], `input_fluid` [fluid stack], `solid_fuel` [fluid id], `solid_fuel_energy` |
+| `pyrolysis` | `duration` | `output_item` [stack], `output_fluid` [fluid stack], `input_item` [ingredient], `input_fluid` [fluid stack], `solid_fuel` [fluid id], `solid_fuel_energy`, `order` |
 | `refinery` | `outputs` [list of fluid stack], `byproduct` [stack], `input` [fluid id] | |
 | `vacuum_distill` | `outputs` [list of fluid stack], `input` [fluid id] | |
 | `reforming` | `outputs` [list of fluid stack], `input` [fluid id] | |
@@ -221,12 +225,12 @@ last. `requires` names the 1.7 config switches a row depends on; leave it out fo
 | `arc_furnace` | `input` [ingredient] | `solid_output` [stack], `molten_outputs` (raw JSON list), `order` |
 | `crucible` | `name`, `outputs` (raw JSON list), `inputs` (raw JSON list) | `frequency`, `icon` [stack], `order` |
 | `centrifuge` | `outputs` [list of stack], `input` [ingredient] | `requires`, `order` |
-| `crystallizer` | `output` [stack], `input` [ingredient], `acid` [fluid stack], `duration` | `productivity`, `requires` (one id), `order` |
+| `crystallizer` | `output` [stack], `input` [ingredient], `acid` [fluid stack], `duration` | `productivity`, `requires` (one tag id, no `#`), `order` |
 | `cyclotron` | `output` [stack], `input` [ingredient], `particle` [item], `antimatter` | `order` |
 | `electrolyser_metal` | `molten` (raw JSON list), `input` [item] | `byproducts` [list of stack], `duration`, `order` |
 | `rotary_furnace` | `output` (raw JSON), `duration`, `steam` | `inputs` [list of ingredient], `fluid` [fluid stack], `order` |
 | `silex` | `outputs` (raw JSON list), `input` [ingredient], `laser_strength`, `fluid_produced`, `fluid_consumed` | `order` |
-| `shredder` | `output` [stack], `input` [item or tag] | |
+| `shredder` | `output` [stack], `input` [item or tag] | `chance` (0 to 1, default 1) |
 
 ### Item tables
 
@@ -245,7 +249,7 @@ last. `requires` names the 1.7 config switches a row depends on; leave it out fo
 | `sawmill` | `output` [stack], `input` [ingredient] | `crafting_result` (raw JSON), `sawdust_chance`, `hidden`, `order` |
 | `soldering` | `output` [stack], `duration`, `consumption` | `toppings`, `pcb`, `solder` [list of ingredient], `fluid` [fluid stack], `requires`, `order` |
 | `anvil_smithing` | `output` [stack], `left` [ingredient], `right` [ingredient], `tier` | `hot`, `shapeless`, `order` |
-| `anvil_construction` | `outputs` [list of output, always objects], `inputs` [list of ingredient], `tier` | `tier_upper`, `overlay`, `requires`, `order` |
+| `anvil_construction` | `outputs` [list of output without item data, always objects], `inputs` [list of ingredient], `tier` | `tier_upper`, `overlay`, `requires`, `order` |
 
 The press `stamp` is one of `flat`, `plate`, `wire`, `circuit`, `c357`, `c44`, `c50`, `c9`, `printing1` to `printing8`.
 A pedestal slot is like a grid slot, but written `"id"` / `"#tag"`, or `{id, count}` with a count.
@@ -262,7 +266,7 @@ These all share one schema: `table(name)`, then any of these optional fields, in
 | `input_fluids` / `inputFluids` | list of fluid stack |
 | `duration` | ticks (default 0) |
 | `power` | HE per tick (default 0) |
-| `icon` | stack, always written as an object |
+| `icon` | stack without chance, always written as an object |
 | `custom_localization` / `customLocalization` | true: show the translation of `name` instead of the icon's item name |
 | `name_wrapper` / `nameWrapper` | translation key wrapped around the shown name |
 | `blueprint_pools` / `blueprintPools` | list of pool names; a pooled recipe needs that blueprint, as in 1.7 |
@@ -271,7 +275,8 @@ These all share one schema: `table(name)`, then any of these optional fields, in
 | `input_items_expensive` / `inputItemsExpensive` | list of ingredient used in expensive mode |
 | `input_fluids_expensive` / `inputFluidsExpensive` | list of fluid stack used in expensive mode |
 | `blueprint_pools_528` / `blueprintPools528` | pools used in 528 mode |
-| `requires` | list of config switches |
+| `requires` | list of conditions (config switches or `#` item tags) |
+| `golem:requires` | list of [flags](../recipes/removing-recipes/#golemrequires); builder `.golemRequires(...)` on KubeJS 7 and 8 |
 
 | Table | Extra optional fields |
 |---|---|
@@ -279,6 +284,8 @@ These all share one schema: `table(name)`, then any of these optional fields, in
 | `fusion` | `ignition_temp`, `output_temp`, `neutron_flux`, `red`, `green`, `blue` |
 | `outgasser` | `fusion_only` |
 | `plasma_forge` | `ignition_temp` |
+
+The extra fields come after `golem:requires`.
 
 `name` must be unique in the table. Machines save the selected recipe by it, and the recipe selector shows it. Always
 set `duration` and `power`: both default to 0.
@@ -295,5 +302,9 @@ event.recipes.hbm.chemical_plant('kjs.my_gas')
 ### Tables from addon mods
 
 An addon mod's tables get schemas the same way, under its namespace (`event.recipes.<namespace>.<table>`). A table
-that states no fields still works: every JSON key becomes an optional raw-JSON field, so
+that states no fields still works: every JSON key becomes an optional raw-JSON field (`golem:requires` stays a flag list), so
 `event.recipes.<namespace>.<table>({...})` or `event.custom({...})` can write it.
+
+An addon table built on HBM's generic schema gets the generic signature (`event.recipes.ntmspace.cryo_distill(name)`).
+Its own keys follow as optional raw-JSON fields, even required ones, so set them yourself:
+`event.recipes.ntmspace.vacuum_circuit('kjs.chip').wafers(1)...`.

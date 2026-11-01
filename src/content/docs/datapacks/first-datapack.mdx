@@ -9,11 +9,11 @@ import { Steps, Tabs, TabItem, FileTree } from '@astrojs/starlight/components';
 
 This walkthrough builds a working datapack in five steps: it adds a Burner Press recipe that presses a gold block
 into a diamond (an obviously new result, so it is easy to spot) and removes one of HBM's press recipes. The same pack
-works on all six targets once the folder names match your Minecraft version.
+works on all six targets once `pack.mcmeta` and the folder names match your Minecraft version.
 
 :::tip[Skip the setup]
-The [template generator](../../getting-started/template-generator/) downloads this pack as a zip, with `pack.mcmeta`
-and the folder names already set for the versions you pick.
+The [template generator](../../getting-started/template-generator/) downloads a starting pack as a zip, with
+`pack.mcmeta` and the folder names already set for the versions you pick, step 3's recipe and an empty removal list.
 :::
 
 <Steps>
@@ -95,10 +95,11 @@ and the folder names already set for the versions you pick.
    ```
 
    `stamp` is the stamp the press needs: `flat`, `plate`, `wire`, `circuit`, `c357`, `c44`, `c9`, `c50` or
-   `printing1` to `printing8`. `input` takes an item or a `#tag`, with an optional `count`; `output` is an item id or
-   `{"id", "count"}`. The machine recipe JSON is the same on every version, including 1.20.1. The `type` field picks
-   the table, so the subfolder name only keeps the recipe id readable (`mypack:press/diamond_from_gold`). Every field
-   is on the [press page](../recipes/press-and-grinding/#press).
+   `printing1` to `printing8`. `input` takes an item or a `#tag` (one item per stroke, so no `count`); `output` is
+   an item id or `{"id", "count"}`. The machine recipe JSON is the same on every version, including 1.20.1. The `type`
+   field picks the table, so the subfolder name only keeps the recipe id readable (`mypack:press/diamond_from_gold`).
+   Your rows are checked after HBM's, so to change what an HBM input makes, remove HBM's row (step 4) or give yours a
+   lower `order`. Every field is on the [press page](../recipes/press-and-grinding/#press).
 
 4. **Remove an HBM recipe.** Removals are a list of recipe ids in a `recipe_removals` folder of your own namespace.
    A machine recipe's id is `hbm:<table>/<file name>`:
@@ -113,9 +114,9 @@ and the folder names already set for the versions you pick.
    own `data/hbm/recipe/press/ball_resin.json`: which pack wins is not reliable on every loader.
 
 5. **Load it.** Run `/reload` in the world (or restart it). Machine tables are re-read and synced to every client on
-   reload. Run `/datapack list` and check that `file/my_hbm_pack` is enabled. Then put a flat stamp, a gold block and
-   some fuel in a Burner Press: it presses a diamond once it has heated up. A jungle log with a flat stamp no longer
-   gives latex.
+   reload. Run `/datapack list` and check that `file/my_hbm_pack` is enabled. The log line `Removed N recipe(s) listed
+   in recipe_removals files ...` confirms the removal. Then put a flat stamp, a gold block and some fuel in a Burner
+   Press: it presses a diamond once it has heated up. A jungle log with a flat stamp no longer gives latex.
 
 </Steps>
 

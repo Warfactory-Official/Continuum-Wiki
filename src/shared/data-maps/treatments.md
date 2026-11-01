@@ -18,9 +18,11 @@ format; to change HBM's own entries from a pack or another mod, use a
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `triggers` | list | `["consume"]` | When it runs. `consume`: after the item is eaten or drunk. `use`: on right-click, instead of the item's own use. `hit`: when the item hits an entity in melee; only HBM's syringes can do this, and the hit entity is treated. |
+| `triggers` | list | `["consume"]` | When it runs. `consume`: after the item is eaten or drunk. `use`: on right-click, instead of the item's own use. `hit`: when the item hits an entity in melee; only some HBM items can do this, and the hit entity is treated. |
 | `block_when_potion_sick` | boolean | `false` | Potion sickness stops the treatment. For eaten items it stops the eating from starting. |
 | `actions` | list | required | The actions, run in order on the server. |
+
+HBM's own eaten, drunk and smoked items run their treatment when finished, whatever `triggers` says.
 
 An entry replaces the item's whole treatment: to change one action of HBM's, copy the entry and edit it. `remove` takes an
 item's treatment away.
@@ -117,12 +119,12 @@ Effects are written `id duration/amplifier`, in ticks; `sickness 5s` is a `potio
 | `chocolate` | consume | yes | sickness 5s; 1 in 25: 1000 overdose damage; haste, speed, jump boost 1200/3 |
 | `canteen_vodka` | consume | yes | nausea 200/0; strength 600/2; sickness 5s |
 | `syringe_antidote` | use, hit | yes | clears effects; empty syringe back; sickness 5s |
-| `syringe_awesome` | use, hit | yes | eleven strong effects for 1000 ticks; empty syringe back; sickness 5s |
+| `syringe_awesome` | use, hit | yes | ten strong effects for 1000 ticks and nausea 100/4; empty syringe back; sickness 5s |
 | `syringe_poison` | use, hit | | empty syringe back; 30 damage |
 | `syringe_metal_stimpak` | use, hit | yes | heal 5; sickness 5s; empty syringe back |
-| `syringe_metal_medx` | use, hit | yes | resistance 4800/2; sickness 5s |
-| `syringe_metal_psycho` | use, hit | yes | resistance and strength 2400/0; sickness 5s |
-| `syringe_metal_super` | use, hit | yes | heal 25; slowness 200/0; sickness 15s |
+| `syringe_metal_medx` | use, hit | yes | resistance 4800/2; sickness 5s; empty syringe back |
+| `syringe_metal_psycho` | use, hit | yes | resistance and strength 2400/0; sickness 5s; empty syringe back |
+| `syringe_metal_super` | use, hit | yes | heal 25; slowness 200/0; sickness 15s; empty syringe back |
 | `med_bag` | use | yes | full health; removes 9 effects; sickness 15s; used up |
 | `syringe_taint` | use, hit | | hbm:taint 1200/0; nausea 100/0; empty syringe and a bottle back |
 | `cbt_device` | use | | hbm:bang 30/0; used up |
@@ -136,7 +138,7 @@ Effects are written `id duration/amplifier`, in ticks; `sickness 5s` is a `potio
 | `coffee`, `coffee_radium`, `chocolate_milk` | consume | yes | heal 10 and speed (coffee); +500 radiation (radium coffee); sickness 5s |
 | `apple_lead`, `apple_lead_ingot`, `apple_lead_block` | consume | | lead poisoning, or 500 lead damage for the block |
 | `apple_schrabidium*`, `apple_euphemium` | consume | | strong effects; the block and euphemium apples last forever |
-| `cotton_candy`, `mucho_mango`, `schnitzel_vegan`, `tem_flakes*` | consume | | effects; the vegan schnitzel also burns and launches you |
+| `cotton_candy`, `mucho_mango`, `schnitzel_vegan`, `tem_flakes*` | consume | | effects (tem flakes: heal 2); the vegan schnitzel also burns and launches you |
 | `canned_conserve_*` (27 cans) | consume | | a can key; the fist can 2 damage; the recursion can, 9 in 10, another recursion can |
 | `cigarette` | consume | | black lung and asbestos +2000; radiation +100; cough |
 | `crackpipe` | consume | | black lung +500; nausea 200/0; heal 10; cough |

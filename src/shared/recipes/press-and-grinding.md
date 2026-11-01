@@ -10,11 +10,11 @@ Tables for machines that press, grind, separate or saw one item at a time.
 | Type | Machines | Schema | Picked by | Rows in HBM |
 |---|---|---|---|---|
 | `hbm:press` | Burner Press, Electric Press, Conveyor Press | own | first match in `order` | 48 |
-| `hbm:shredder` | Shredder, Large Mining Drill, Mining Laser (shredder upgrade), shredder tool ability | own | input item; first recipe id wins | 333 |
+| `hbm:shredder` | Shredder, Large Mining Drill, Mining Laser (shredder upgrade), shredder tool ability | own | input item; first recipe id wins | 334 |
 | `hbm:centrifuge` | Centrifuge, Mining Laser (centrifuge upgrade), centrifuge tool ability | own | first match in `order` | 180 |
 | `hbm:crystallizer` | Ore Acidizer, Mining Laser (crystallizer upgrade), crane partitioner, crystallizer tool ability | own | tank fluid, then item rows before tag rows | 347 |
 | `hbm:sawmill` | Sawmill | own | first match in `order` | 5 |
-| `hbm:rock_mill` | Rock Mill | [generic](../common-fields/#generic-schema) | selector, saves `name` | 11 |
+| `hbm:rock_mill` | Rock Mill | [generic](../common-fields/#generic-schema) | selector, saves `name` | 13 |
 
 ## press
 
@@ -44,6 +44,7 @@ item of that type works; stamps of different materials with the same shape share
 |---|---|---|---|
 | `input` | item id or `#tag` (string) | yes | What is shredded. A tag stands for each of its items. |
 | `output` | item output (`"id"` or `{"id", "count"}`) | yes | What one item shreds into. |
+| `chance` | float, 0 to 1 | no | Default 1. Chance the Shredder makes the output; a failed roll still uses the item. Only the Shredder rolls it. |
 
 ```json title="data/hbm/recipe/shredder/bedrock_ore_base_actinide.json (HBM)"
 {
@@ -53,14 +54,16 @@ item of that type works; stamps of different materials with the same shape share
 }
 ```
 
-The shredder accepts **any** item. It builds its lookup as 1.7 did, and every entry is first-come, first-served:
+The shredder accepts any item without custom data. It builds its lookup as 1.7 did, and every entry is first-come,
+first-served:
 
 1. the data rows, in recipe-id order (a tag row adds each of its items);
 2. rules in code: logs to 4 sawdust, planks to 1 sawdust, saplings to a stick, wool to 4 string, terracotta to 4 clay
    balls, `c:dusts/lapis` to tiny cobalt powder;
 3. the tag sweep, also code: for every material with a `c:dusts/<material>` item, its `c:ingots`, `c:plates` and
    `c:gems` items give 1 dust, `c:ores` and `c:raw_materials` 2, and `c:storage_blocks` 9 (4 if the material has no
-   ingot or gem); other `c:dusts` give generic dust and `c:dusts_tiny` generic tiny dust;
+   ingot or gem), taken from the mod named in [`1.42_preferredOutputMod`](../../reference/config/) where it has one;
+   other `c:dusts` give generic dust and `c:dusts_tiny` generic tiny dust;
 4. anything else becomes `hbm:scrap`.
 
 Because the data rows come first, a row of yours for an item that a rule would cover (another mod's ingot, say)
@@ -180,9 +183,9 @@ saplings to one stick.
 ## rock_mill
 
 The generic schema with no extra fields. The player picks a row in the machine's selector (`order` is the
-selector order), and the mill saves its `name`; `power` × 100 sizes its energy buffer. The machine has three item inputs, three item outputs, one input tank and one
-output tank. HBM's rows crush cobblestone, gravel, sand, netherrack, soul sand and several HBM stones into weighted
-mixes of gravel, sand and powders, with two plain rows for clay and colloid.
+selector order), and the mill saves its `name`; `power` × 100 sizes its energy buffer (at least 2,500 HE). The machine has three item inputs, three item outputs, one input tank and one
+output tank. HBM's rows crush cobblestone, gravel, sand, netherrack, soul sand, sculk and several HBM stones into
+weighted mixes of gravel, sand, dirt, powders and scrap, with two plain rows for clay and colloid.
 
 ```json title="data/hbm/recipe/rock_mill/cobble.json (HBM)"
 {

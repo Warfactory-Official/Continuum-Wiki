@@ -31,7 +31,8 @@ order), and the machine saves its `name`.
   "power": 100,
   "custom_localization": true,
   "order": 37,
-  "requires": ["!lbsm_simple_chemistry"]
+  "requires": ["!lbsm_simple_chemistry"],
+  "golem:requires": ["!lbsm_simple_chemistry"]
 }
 ```
 
@@ -44,6 +45,9 @@ Notes:
 - Several rows come in two variants under one `name`: `bakelite.json` with `"!enable_528_pressurized"` and
   `bakelite.enable_528_pressurized.json` with `"enable_528_pressurized"` (pressurised inputs in 528 mode). LBSM's
   simplified chemistry works the same way with `lbsm_simple_chemistry`.
+- Rows with `blueprint_pools` need a blueprint of that pool in the machine (the Chemical Factory has one slot per
+  lane). HBM's pools are `alt..lube`, `alt..electrodes`, `alt..biosolidfuel`, `alt..birkeland`, `alt..xenonoxy` and
+  `discover..stone`; the double dot is 1.7's spelling.
 
 ## mixer
 

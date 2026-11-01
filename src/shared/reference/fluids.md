@@ -10,7 +10,7 @@ Every fluid NTM - Continuum ships, from its generated `fluid_property` files: 15
 
 The traits column is a summary: `heatable` and `coolable` show the first fluid they turn into, `corrosive` its rating,
 `combustible` its fuel grade. The [Fluids](../../data/fluids/) page explains every trait, and the full values are in
-the NTM - Continuum jar under `data/hbm/fluid_property/`.
+the NTM - Continuum jar under `data/hbm/fluid_property/` (water, lava and none under `data/minecraft/fluid_property/`).
 
 | Id | Name | Temp (°C) | Phase | Traits and flags |
 |---|---|---|---|---|
@@ -30,7 +30,7 @@ the NTM - Continuum jar under `data/hbm/fluid_property/`.
 | `hbm:bitumen` | Bitumen | 20 | liquid | viscous, polluting |
 | `hbm:blood` | Blood | 20 | liquid | viscous, delicious, heatable to `hbm:blood_hot` |
 | `hbm:blood_hot` | Hot Blood | 666 | liquid | viscous, coolable to `hbm:blood` |
-| `hbm:calcium_chloride` | Calciumchloride Solution | 20 | liquid | nocontainer, corrosive 60 |
+| `hbm:calcium_chloride` | Calcium chloride Solution | 20 | liquid | nocontainer, corrosive 60 |
 | `hbm:calcium_solution` | Calcium Solution | 20 | liquid | nocontainer, corrosive 60 |
 | `hbm:carbondioxide` | Carbon Dioxide | 20 | gaseous | polluting |
 | `hbm:chlorine` | Chlorine Gas | 20 | gaseous | corrosive 25, toxin |
@@ -127,7 +127,7 @@ the NTM - Continuum jar under `data/hbm/fluid_property/`.
 | `hbm:plasma_hd` | Hydrogen-Deuterium Plasma | 2500 | plasma | noid, nocontainer |
 | `hbm:plasma_ht` | Hydrogen-Tritium Plasma | 3000 | plasma | noid, nocontainer |
 | `hbm:plasma_xm` | Helium-4-Oxygen Plasma | 4250 | plasma | noid, nocontainer |
-| `hbm:potassium_chloride` | Potassiumchloride Solution | 20 | liquid | nocontainer, corrosive 60 |
+| `hbm:potassium_chloride` | Potassium chloride Solution | 20 | liquid | nocontainer, corrosive 60 |
 | `hbm:puf6` | Plutonium Hexafluoride | 20 | gaseous | corrosive 15, ventradiation 0.1 |
 | `hbm:radiosolvent` | High-Performance Solvent | 20 | liquid | corrosive 50, flammable |
 | `hbm:reclaimed` | Reclaimed Industrial Oil | 20 | liquid | viscous, flammable, combustible LOW, polluting |
@@ -158,7 +158,7 @@ the NTM - Continuum jar under `data/hbm/fluid_property/`.
 | `hbm:thorium_salt` | Liquid Thorium Salt | 800 | liquid | viscous, corrosive 65, pwrmoderator 2.5, heatable to `hbm:thorium_salt_hot` |
 | `hbm:thorium_salt_depleted` | Depleted Liquid Thorium Salt | 800 | liquid | viscous, corrosive 65 |
 | `hbm:thorium_salt_hot` | Hot Liquid Thorium Salt | 1600 | liquid | viscous, corrosive 65, coolable to `hbm:thorium_salt_depleted` |
-| `hbm:titanium_tetrachloride` | Titanium Tetratchloride | 20 | liquid |  |
+| `hbm:titanium_tetrachloride` | Titanium Tetrachloride | 20 | liquid |  |
 | `hbm:tritium` | Tritium | 20 | gaseous | flammable, combustible HIGH, ventradiation 0.001 |
 | `hbm:uf6` | Uranium Hexafluoride | 20 | gaseous | corrosive 15, ventradiation 0.2 |
 | `hbm:ultrahotsteam` | Ultra Dense Steam | 600 | gaseous | unsiphonable, coolable to `hbm:superhotsteam` |

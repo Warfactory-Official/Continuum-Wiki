@@ -26,6 +26,10 @@ public interface ModEntry {
 Because your mod is ordered after `hbm`, your `declare()` runs after HBM's. Listeners registered in `declare()` are
 therefore ordered after HBM's own in the same hook phase (dependencies first, on every loader).
 
+HBM exposes to other mods only the machines in its own namespace. Call `ForeignFluids.registerMachines(MOD_ID)` and
+`ForeignItems.registerContents(MOD_ID)` in `declare()` so other mods' pipes reach yours (see
+[Fluids and networks](../fluids-and-networks/)).
+
 ## NTM: Space's entry
 
 ```java title="com/ntmspace/SpaceEntry.java (shortened)"
@@ -39,6 +43,8 @@ public final class SpaceEntry implements ModEntry {
 
     @Override
     public void declare() {
+        ForeignFluids.registerMachines(NtmSpace.MOD_ID);
+        ForeignItems.registerContents(NtmSpace.MOD_ID);
         SpaceFluids.init();
         SpaceBlocks.init();
         SpaceDimensions.init();
@@ -100,7 +106,7 @@ public final class ForgeInit {
 Fabric has no deferred registration and does not run `main` entrypoints in dependency order. List your `ModEntry` class
 under the `golemcore:entry` entrypoint (`ModEntries.FABRIC_ENTRYPOINT`) instead of `main`:
 
-```json title="fabric.mod.json"
+```json title="fabric.mod.json (shortened)"
 "entrypoints": {
   "golemcore:entry": ["com.ntmspace.SpaceEntry"],
   "client": ["com.ntmspace.platform.fabric.FabricClientInit"]

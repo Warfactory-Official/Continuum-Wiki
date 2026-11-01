@@ -32,11 +32,16 @@ Internal links in page text must be relative (`../../recipes/overview/`), becaus
 
 Facts come from the mod's code. When a page and the code disagree, fix the page.
 
+`src/shared/reference/config.md` is generated from the mod's source; do not edit it by hand. Regenerate it with
+`python scripts/gen-config-reference.py ../NTM-Continuum`.
+
 ## Template generator
 
 `getting-started/template-generator` downloads a datapack or addon mod project as a zip, built in the browser by
 `src/generator/generate.js` from the files in `templates/`. `scripts/templates.mjs` bundles those files into
-`public/generator/manifest.json` (git-ignored) on every build and dev start. While bundling it looks up:
+`public/generator/manifest.json` on every build and dev start, and writes the releases it picked, with each node's
+`gradle.properties`, to `public/generator/releases.json` (both git-ignored), which `src/generator/releases.ts` reads for
+the versions quoted on the project setup page. While bundling it looks up:
 
 - the newest GitHub releases of Golem Core and NTM - Continuum (the API's `releases/latest`, with `GITHUB_TOKEN` when
   set), and GemRender's newest CurseForge file for each node, through cfwidget;
@@ -56,5 +61,6 @@ cd ../template-check/exampleaddon && ./gradlew chiseledBuild
 
 ## Deploying
 
-`.github/workflows/deploy.yml` builds and deploys on every push to `main`, after a new release (checked every 10
-minutes by `scripts/check-releases.mjs`), and daily. In the repository settings, set **Pages > Build and deployment > Source** to **GitHub Actions** once.
+`.github/workflows/deploy.yml` builds and deploys on every push to `main`, after a new GitHub release of Golem Core or
+NTM - Continuum or new GemRender files on CurseForge (checked every 10 minutes by `scripts/check-releases.mjs` against the
+deployed `generator/releases.json`), and daily. In the repository settings, set **Pages > Build and deployment > Source** to **GitHub Actions** once.

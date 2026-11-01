@@ -21,7 +21,7 @@ it uses one of HBM's own types instead. A datapack can use these types for its o
 ## Component ingredients
 
 The `component_*` types take an ingredient object instead of vanilla's. Write it as an object, `{"items": ["hbm:billet_les"]}`
-for one item: a plain string (`"hbm:billet_les"`) is read only on 1.20.1. The fields:
+for one item: a plain string (`"hbm:billet_les"`), `{"item": ...}` or `{"tag": ...}` is read only on 1.20.1. The fields:
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
@@ -31,7 +31,7 @@ for one item: a plain string (`"hbm:billet_les"`) is read only on 1.20.1. The fi
 | `fluid` | string | none | A full fluid container of this HBM fluid, whatever the container: the fluid's HBM name in capitals, such as `WATER` or `KEROSENE`. The grid keeps the emptied container. |
 | `fluid_amount` | integer | `0` | With `fluid`: how many mB the container holds. Required with `fluid`. |
 | `potion` | string | none | The potion the stack holds (`minecraft:water` for a water bottle). |
-| `remainder` | string | none | An item left in the grid instead of the ingredient's own remainder. |
+| `remainder` | string | none | An item left in the grid instead of the ingredient's own remainder. Ignored with `fluid` or `degrade`. |
 | `degrade` | boolean | `false` | The ingredient stays in the grid, one point more worn (HBM's chemistry sets and other crafting tools). |
 
 Every constraint given must hold. An ingredient needs `items` or `fluid`.
@@ -93,8 +93,8 @@ ZIRNOX rods.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `ingredients` | list of ingredients | Vanilla ingredients (strings or `#tags`). |
-| `copy_from` | ingredient | Which of the ingredients the data is copied from. |
+| `ingredients` | list of ingredients | Vanilla ingredients, in your Minecraft version's form. |
+| `copy_from` | ingredient | The ingredient the data is copied from, written exactly like one entry of `ingredients`. |
 | `result` | item stack | The result, before the copied data. |
 
 ```json
@@ -106,6 +106,8 @@ ZIRNOX rods.
 }
 ```
 
+The result drops `hbm:zirnox_life` and `hbm:fuel_waste_hot`, so a loaded rod starts fresh.
+
 ## hbm:component_smelting
 
 Furnace smelting with a component ingredient and a result that carries item data, such as a hot item.
@@ -114,8 +116,8 @@ Furnace smelting with a component ingredient and a result that carries item data
 |---|---|---|
 | `ingredient` | component ingredient | The input. |
 | `result` | item stack | The output, with `components`. |
-| `experience` | float | As vanilla. |
-| `cookingtime` | integer | As vanilla, in ticks. |
+| `experience` | float | Required (on 1.20.1 optional, default `0`). |
+| `cookingtime` | integer | Ticks. Required (on 1.20.1 optional, default `200`). |
 
 ```json
 {
@@ -145,14 +147,15 @@ in HBM's data under the id shown. Remove one with a [removal list](../removing-r
 
 | Type and id | What crafts |
 |---|---|
-| `hbm:grenade_universal` | One shell, one filling, one fuze and at most one extra, anywhere in the grid, make the matching universal grenade. |
-| `hbm:ammo_arty_cargo` | An empty cargo artillery shell and exactly one other item load that item into the shell. |
+| `hbm:grenade_universal` | One shell, one filling the shell can take, one fuze and at most one extra, anywhere in the grid, make the matching universal grenade. |
+| `hbm:ammo_arty_cargo` | An empty cargo artillery shell and exactly one other item (without a crafting remainder) load one of that item into the shell. |
 | `hbm:scraps_split` | One stack of foundry scraps alone in the grid splits into two of half the amount each (an odd unit is lost, as in 1.7). |
 | `hbm:scraps_from_powders` | 1.7's five recipes that mix powders into foundry scraps. |
 | `hbm:rbmk_fuel_disassembly` | A used RBMK fuel rod, cooler than 50 °C in hull and core, gives eight of its pellets, with the depletion stage and xenon poisoning of the rod. A fresh rod does not disassemble. |
 | `hbm:zirnox_waste` | A depleted ZIRNOX rod alone in the grid gives two hot spent-fuel waste and leaves the empty rod. |
 | `hbm:fluid_duct_retype` | One or eight ducts (plain or typed) with a fluid identifier give as many ducts of the identifier's fluid; the identifier stays in the grid. |
 | `hbm:syringe_mkunicorn` | The secret MKU syringe: six ingredients in an arrangement shuffled by the world seed. Meteor-dungeon books each reveal one slot. |
+| `hbm:custom_machine` | A custom machine's controller, from its `recipeShape` and `recipeParts` in `hbmCustomMachines.json`. |
 
 Retyping a duct back to a plain one is an ordinary shapeless recipe (`hbm:fluid_duct_neo_from_fluid_duct`).
 

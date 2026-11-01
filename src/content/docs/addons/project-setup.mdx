@@ -105,8 +105,9 @@ same only when you change those projects together with your addon; otherwise the
 ## stonecutter.gradle.kts
 
 This file holds the loader constants and the version replacements. Copy NTM: Space's whole file: its `replacements`
-block is the same set as HBM's, so your code reads like HBM's on every node. For example `Identifier.fromNamespaceAndPath(`
-becomes `dev.golem.core.Ids.of(`, and `Identifier` becomes `ResourceLocation` below 1.21.11.
+block is HBM's set plus one entity rule, so your code reads like HBM's on every node. For example
+`Identifier.fromNamespaceAndPath(` becomes `dev.golem.core.Ids.of(`, and `Identifier` becomes `ResourceLocation` below
+1.21.11.
 
 ```kotlin title="stonecutter.gradle.kts (start)"
 plugins {
@@ -175,6 +176,12 @@ golem.build.dejson.classes=gradle/dejson-classes.txt
 golem.build.dejson.authored=gradle/dejson-authored.txt
 golem.build.releaseJar.testPackages=com/example/myaddon/gametest/
 
+golem.build.publish.modrinthProject=
+golem.build.publish.curseforgeProject=
+golem.build.publish.modrinthRequires=sRSYLbXB,sr7XEjTN
+golem.build.publish.curseforgeRequires=golem-core,ntm-continuum
+golem.build.publish.fabricRequires=fabric-api
+
 deps.minecraft=[VERSIONED]
 deps.minecraft_range=[VERSIONED]
 java_version=[VERSIONED]
@@ -192,7 +199,8 @@ loomx.loom_version=1.16.3`} />
 Keys only some nodes set (`deps.jei`, `deps.gemrender_flywheel`, `deps.neoforge_floor`, `deps.lwjgl`) get no
 placeholder: a node that does not set one would read the text `[VERSIONED]`. `golem.build.releaseJar.testPackages` names
 the package `release-jar` strips from the uploaded jar, and must be set even before you have GameTests; the task fails
-if a shipped class still names a stripped one. The
+if a shipped class still names a stripped one. The `golem.build.publish.*` keys set the release upload; a blank project
+id skips that site. The
 `mod.homepage`, `mod.sources` and `mod.issues` links fill the metadata (see [Mod metadata](#mod-metadata)).
 
 NTM: Space and the generated template also set these, needed only if you use HBM's item-model vocabulary (`hbm:machine_obj`, `hbm:custom_item`,
@@ -538,13 +546,14 @@ tasks.matching { it.name == "runGametest" }.configureEach {
 extra["mc_version"] = mcVersion
 extra["java_version"] = javaVersion.toString()
 apply(from = rootProject.file("gradle/golem/run-toolchain.gradle.kts"))
+apply(from = rootProject.file("gradle/golem/harness-spec.gradle.kts"))
 apply(from = rootProject.file("gradle/golem/legacy-recipes.gradle.kts"))
 extra["loader"] = "fabric"
 // then the same apply(...) lines as NeoForge, from recipe-conditions on
 ```
 
-The Fabric file applies no `kubejs-order` script. `extra["mc_version"]` must be set on every loader: `legacy-recipes`
-reads it, and Gradle configures every node's buildscript even when you build one.
+The Fabric file applies no `kubejs-order` script. `extra["mc_version"]` must be set on every loader: the legacy scripts
+read it, and Gradle configures every node's buildscript even when you build one.
 
 ### build.forge.gradle.kts
 
@@ -608,11 +617,11 @@ Each loader buildscript applies Golem Core's scripts from `gradle/golem/`, after
 |---|---|---|
 | `run-toolchain` | pins run tasks to the node's Java | `runToolchain.clientFlags` |
 | `harness-spec` | with `-Pharness.spec`, writes the client launch for the harness CLI instead of starting the game | none |
-| `legacy-recipes` | rewrites recipe JSON for nodes below 1.21.2 | `legacyRecipes.componentSmeltingType`, `resourceTasks` |
+| `legacy-recipes` | rewrites recipes, loot tables and advancements for nodes below 26.1 | `legacyRecipes.componentSmeltingType`, `resourceTasks` |
 | `recipe-conditions` | rewrites `"golem:conditions"` to the loader's spelling | `resourceTasks` |
 | `legacy-biomes` | converts biome files for older nodes | none |
 | `legacy-dimensions` | converts 26.1 dimension types for older nodes | none |
-| `legacy-assets` | generates item models below 1.21.4 | `legacyAssets.modelNamespace`, `legacyAssets.selectProperties`, `legacyAssets.selfRenderedSpecialTypes` |
+| `legacy-assets` | generates item models below 1.21.4; converts `"golem:loader"` | `legacyAssets.modelNamespace`, `legacyAssets.selectProperties`, `legacyAssets.selfRenderedSpecialTypes` |
 | `dejson` | writes declared models, blockstates, loot, tags and recipes; adds `dejsonVerify` and `dejsonOwnership` | `dejson.classes`, `dejson.authored`, `dejson.unownedFolders` |
 | `generated-data` | packs data generated from Java (see [Recipes and data](../recipes-and-data/#build-wiring)) | `generatedData.generator`, `generatedData.root` |
 | `mixin-validation` | fails `check` if a mixin config names a missing class | none |
@@ -620,6 +629,7 @@ Each loader buildscript applies Golem Core's scripts from `gradle/golem/`, after
 | `mod-metadata` | fills the `@golem.*@` links and credits in the metadata files | none (reads `mod.*`) |
 | `publish` | uploads release jars to Modrinth and CurseForge (`publishAllMods`) | `publish.*` |
 | `kubejs-order` (NeoForge, Forge) | orders your mod before KubeJS in the mod metadata, when the node sets `deps.kubejs` | none |
+| `composite-freshness` (Fabric) | with composite builds below 26.1, refreshes Loom's remap of an edited checkout | `composite.roots`, `composite.artifactDirectory` |
 
 `dejson` fails when its class list names no class, which is why the buildscripts apply it only once
 `gradle/dejson-classes.txt` names one. Apply `generated-data` only once your 26.1 NeoForge buildscript declares the

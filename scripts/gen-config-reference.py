@@ -67,7 +67,10 @@ def default_text(expr):
     if expr.startswith('"'):
         return strings(expr)
     expr = re.sub(r"(?<=\d)[FfDdLl]$", "", expr)
-    return expr.replace("Constants.MOD_ID", "hbm").replace("_", "")
+    expr = expr.replace("Constants.MOD_ID", "hbm").replace("_", "")
+    if re.fullmatch(r"[\d\s*+()-]+", expr) and re.search(r"[*+-]", expr):
+        return str(eval(expr))
+    return expr
 
 
 def cfg_keys():
@@ -103,13 +106,14 @@ def server_keys():
     for name, value in re.findall(r'ConfigWrapper<\w+> (\w+) = new ConfigWrapper<>\(([^)]*)\)', text):
         defaults[name] = default_text(value)
     keys = re.findall(r'configMap\.put\("(\w+)"', text)
-    guns = {}
+    guns, other = {}, {}
     for f in sorted((HBM / "items/weapon/sedna/factory").glob("*.java")):
         t = read(f)
-        values = dict(re.findall(r'(GUN_\w+)\s*=\s*new ConfigWrapper<>\(([^)]*)\)', t))
-        for key in re.findall(r'configMap\.put\("(GUN_\w+)"', t):
-            guns[key] = default_text(values.get(key, "?"))
-    return [(k, defaults.get(k, "?")) for k in keys], sorted(guns.items())
+        values = dict(re.findall(r'(\w+)\s*=\s*new ConfigWrapper<>\(([^)]*)\)', t))
+        # A later put wins: 1.7 files the drill under GUN_DOUBLE_BARREL_DAMAGE.
+        for key, var in re.findall(r'configMap\.put\("(\w+)",\s*(\w+)\)', t):
+            (guns if key.startswith("GUN_") else other)[key] = default_text(values.get(var, "?"))
+    return [(k, defaults.get(k, "?")) for k in keys], sorted(guns.items()), list(other.items())
 
 
 def dials():
@@ -123,7 +127,7 @@ def dials():
 
 
 DIAL_TEXT = {
-    "dialSaveDials": "Keep the dials as set; `false` resets every dial to its default when the world loads.",
+    "dialSaveDials": "Keep the dials as set; `false` puts every dial back to its default the next time the world loads, this one included, so it is `true` again afterwards.",
     "dialPassiveCooling": "Heat per tick a column at the edge of the reactor loses on its own.",
     "dialPassiveCoolingInner": "Heat per tick a column surrounded by other columns loses on its own.",
     "dialColumnHeatFlow": "How quickly neighbouring columns' heat evens out: 1 is instant, 0.5 halves the difference each step.",
@@ -180,7 +184,7 @@ def cell(text):
 
 def main():
     cfg = cfg_keys()
-    server, guns = server_keys()
+    server, guns, other = server_keys()
     lines = ["---", "title: Config files",
              "description: Every hbm.cfg key, every hbmServer.json key and every RBMK gamerule, with defaults.",
              "sidebar:", "  order: 4", "---", "",
@@ -188,7 +192,8 @@ def main():
              "source by `scripts/gen-config-reference.py`, so it lists exactly what NTM - Continuum writes.", "",
              "| Where | Applies to | When changes apply |", "|---|---|---|",
              "| `config/hbm.cfg` | The whole game or server | Restart |",
-             "| `config/hbmConfig/hbmServer.json` | The whole server | Restart, or `/ntmserver set` in game |",
+             "| `config/hbmConfig/hbmServer.json` | The whole server | Restart, `/ntmserver reload` after editing the file, or "
+             "`/ntmserver set` in game |",
              "| RBMK gamerules | One world | At once (`/gamerule`) |", "",
              "Other config files: `hbmClient.json` (client display settings, `/ntmclient`), [`hbmMachines.json`](../machine-settings/) (per-machine "
              "values), `hbmRadResist.json` (radiation resistance per item) and the [custom machine files](../../data/custom-machines/).",
@@ -205,21 +210,27 @@ def main():
                 lines.append(f"| `{key}` | `{cell(default)}` | {cell(comment)} |")
         lines.append("")
     lines += ["## hbmServer.json", "",
-              "1.7's server variables. List and change them in game with `/ntmserver` (`/ntmserver set <key> <value>`); "
-              "the file is rewritten with the running values.", "",
+              "1.7's server variables. List and change them in game with `/ntmserver`: `list`, `get <key>`, `set <key> <value>`, "
+              "and `reload` to re-read the file after editing it. Only players can run it, not the server console. `set` "
+              "rewrites the file with the running values.", "",
               "| Key | Default | Effect |", "|---|---|---|"]
     lines += [f"| `{k}` | `{v}` | {SERVER_TEXT.get(k, '')} |" for k, v in server]
     lines += ["", "### Gun damage", "",
               "Each gun's base damage per bullet, before the bullet type's multiplier.", "",
               "| Key | Default |", "|---|---|"]
     lines += [f"| `{k}` | `{v}` |" for k, v in guns]
+    lines += ["", "As in 1.7, `GUN_DOUBLE_BARREL_DAMAGE` holds the drill's damage, not the double barrel's: the drill is "
+              "filed under the double barrel's key, so the double barrel always does 30.", "",
+              "### Power armour and turret damage", "", "| Key | Default |", "|---|---|"]
+    lines += [f"| `{k}` | `{v}` |" for k, v in other]
     lines += ["", "## RBMK gamerules", "",
-              "The RBMK's dials are per-world gamerules, changed with `/gamerule <name> <value>` and applied at once.", "",
+              "The RBMK's dials are per-world gamerules, changed with `/gamerule <name> <value>` and applied at once. "
+              "`/gamerule` accepts any number; a value outside the range is stored as typed and clamped to the range when read.", "",
               "| Gamerule | Type | Default | Range | Effect |", "|---|---|---|---|---|"]
     for name, kind, default, bounds in dials():
         lines.append(f"| `{name}` | {kind} | `{default}` | {bounds} | {DIAL_TEXT.get(name, '')} |")
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"{OUT}: {len(cfg)} hbm.cfg keys, {len(server)} server keys, {len(guns)} gun keys")
+    print(f"{OUT}: {len(cfg)} hbm.cfg keys, {len(server)} server keys, {len(guns)} gun keys, {len(other)} other damage keys")
 
 
 main()

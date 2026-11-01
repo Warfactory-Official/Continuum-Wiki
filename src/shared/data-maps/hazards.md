@@ -76,6 +76,8 @@ An `immune` value on the item or on any matching tag removes every hazard.
 `hbm:contaminating` entries only apply while ground contamination is on. Continuum has no `hbm.cfg` key for it and keeps
 it off, so these entries currently have no effect.
 
+The `HAZ_` keys in `hbm.cfg` turn whole hazard types off, whatever this map says.
+
 ### Example: make another mod's item radioactive
 
 ```json title="data/hbm/value_maps/item/hazards.json"
@@ -90,9 +92,9 @@ Or put the item in a `c:` tag HBM already lists, such as `#c:ingots/uranium` (se
 
 ### Containers
 
-A toolbox is as radioactive as everything in it together. The containment box lets through only part of its
-contents' radiation: the square root of the total, roughly. Other containers, such as crates, do not pass their
-contents' radiation on.
+A toolbox is as radioactive as everything in it together, and so is any item that carries its contents, such as a
+broken crate, a shulker box or an AE2 cell. The containment box lets through only part of its contents' radiation: the
+square root of the total, roughly. LBSM's safe crates and safe ME drives turn this off.
 
 ## hazard_multiplier
 
@@ -135,7 +137,7 @@ applies to those blocks.
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `radiation` | float | `0` | Radiation fed into the chunk. The chunk receives a tenth of it per tick, up to the full value. |
+| `radiation` | float | `0` | Radiation fed into the chunk. The block adds a tenth of it to its chunk once per second, with no cap. |
 | `area` | float | `0` | A radiation pulse to nearby entities once per second. |
 
 ```json title="data/hbm/value_maps/block/radiation_emission.json (part)"

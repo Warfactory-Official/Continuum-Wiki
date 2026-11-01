@@ -29,10 +29,10 @@ All of these take a living entity (a player or a mob).
 | Method | Returns | Notes |
 |---|---|---|
 | `getRadiation(entity)` | number | Accumulated radiation in RAD, 0 to 2500. Always 0 when the `RADIATION_00_enableContamination` config is off. |
-| `setRadiation(entity, rad)` | | Sets it as given (not clamped). No effect when contamination is off. |
+| `setRadiation(entity, rad)` | | Sets it, clamped to 0..2500. No effect when contamination is off. |
 | `addRadiation(entity, rad)` | | Adds `rad` directly, ignoring armour and immunity, then clamps to 0..2500. A negative `rad` removes radiation. No effect when contamination is off. |
-| `getNeutron(entity)` | number | The neutron activation the entity carries. |
-| `setNeutron(entity, rad)` | | |
+| `getNeutron(entity)` | number | The neutron value: the last `NEUTRON` dose (a player's resets every 5 ticks). With NTM: Space, its neutron activation, 0 while its `HAZ_01_disableNeutrons` config is on (the default). |
+| `setNeutron(entity, rad)` | | Clamped at 0. With NTM: Space, no effect while `HAZ_01_disableNeutrons` is on. |
 | `getDigamma(entity)` | number | Digamma, 0 to 10. Each point halves maximum health; 10 kills. |
 | `setDigamma(entity, digamma)` | | Applies the maximum-health change at once. At 10 or more the entity dies. Not clamped. |
 | `addDigamma(entity, digamma)` | | Adds, clamps to 0..10, then applies as `setDigamma`. |
@@ -58,7 +58,7 @@ HBM.contaminate(entity, hazardType, contaminationType, amount)  // returns true 
 | Hazard | Effect |
 |---|---|
 | `RADIATION` | adds `amount × getRadiationMultiplier(entity)` RAD |
-| `NEUTRON` | as `RADIATION`, and sets the neutron value to `amount` |
+| `NEUTRON` | as `RADIATION`, and sets the neutron value to `amount`. With NTM: Space, adds `amount × 10^(-resistance)` to the neutron value instead, with no RAD and ignoring immunity; `false` while `HAZ_01_disableNeutrons` is on. |
 | `DIGAMMA` | adds `amount` digamma (protection decides only whether it gets through) |
 | `MONOXIDE` | deals `amount` carbon monoxide damage |
 
@@ -68,24 +68,25 @@ Armour only protects players; for mobs only immunity and resistance apply.
 
 | Type | Blocked by |
 |---|---|
-| `FARADAY` | a full set of Faraday (metal) armour |
-| `HAZMAT` | any full hazmat set (basic or heavy), or the Mutation effect |
-| `HAZMAT2` | a full heavy hazmat set (PAA, liquidator, euphemium, RPA, FAU, DNS and similar) |
+| `FARADAY` | a conductive piece in every armour slot (the `faraday_armor` data map, 1.7's metal-name rule, or radiation cladding) |
+| `HAZMAT` | a full set marked `hazmat` or `hazmat2` in the [`armor_sets`](../data-maps/armor/#armor_sets) data map, or the Mutation effect |
+| `HAZMAT2` | a full set marked `hazmat2` (PAA, liquidator, euphemium, RPA, FAU, DNT nano suit) |
 | `DIGAMMA` | the FAU or DNT nano suit, or the Stability effect, or what blocks `DIGAMMA2` |
 | `DIGAMMA2` | the full robes with the Stability effect, plus 1.7's further conditions (iron cladding, low health) |
 | `CREATIVE` | creative mode only; radiation resistance still applies |
 | `RAD_BYPASS` | creative mode only; radiation resistance does not apply (the full `amount` is given) |
 | `NONE` | nothing |
 
-Names are case-insensitive. The call returns `false` (and does nothing) for an unknown name, on a client, for a
+Names are case-insensitive. The call returns `false` and gives no dose for an unknown name, on a client, for a
 spectator, for a player blocked by armour, for a creative player (except with `NONE` and `DIGAMMA2`), for a player in
 the first 200 ticks after joining or respawning, and for radiation or neutron doses on a radiation-immune entity.
-A dose that gets through fires the [`entityIrradiated`](../events/#entityirradiated) event.
+A blocked `RADIATION` call still adds `amount` to the entity's environmental radiation, as in 1.7, so the Geiger
+counter shows it. A dose that gets through fires the [`entityIrradiated`](../events/#entityirradiated) event.
 
 | Method | Returns | Notes |
 |---|---|---|
-| `isRadImmune(entity)` | boolean | Takes any entity. HBM's immune mobs, and other mods' answers. |
-| `getRadiationResistance(entity)` | number | Total resistance from armour, cladding and Rad-X, as the Geiger counter shows it. |
+| `isRadImmune(entity)` | boolean | Takes any entity. True under the Mutation effect, for the `hbm:radiation_immune` entity tag, and when another mod says so. |
+| `getRadiationResistance(entity)` | number | Total resistance from armour and cladding (players only) and Rad-X (+0.2), as the Geiger counter shows it. |
 | `getRadiationMultiplier(entity)` | number | The share of a dose that reaches the entity: `10^(-resistance)`. 1 is all of it, 0 under the Mutation effect. |
 | `getRadiationResistance(stack)` | number | One armour piece's resistance, cladding included. |
 
@@ -104,6 +105,9 @@ The radiation in the world, from HBM's radiation system. Each method takes a lev
 
 The setters do nothing on a client level.
 
+Radiation is stored per pocket, the space radiation-proof blocks enclose in a 16×16×16 section, so a write changes the
+whole pocket. Inside a radiation-proof block or an unloaded chunk, reads give 0 and writes do nothing.
+
 These calls are safe from any thread. The radiation system answers only on the server thread, so a write made from
 another thread is queued onto it, and a read made from another thread waits for it. Some KubeJS 6 events (chat among
 them) arrive off the server thread; see [Troubleshooting](../troubleshooting/#threads-on-kubejs-6). Never call a
@@ -113,7 +117,7 @@ read from a thread the server itself is waiting on.
 
 | Method | Returns | Notes |
 |---|---|---|
-| `fluids()` | list of strings | Every HBM fluid id in HBM's display order, without `hbm:none`. |
+| `fluids()` | list of strings | Every fluid id HBM knows, in HBM's display order, without `minecraft:empty`. Other mods' fluids appear once HBM has met them. |
 | `hasFluid(id)` | boolean | Whether `id` is a fluid HBM knows. Any registered fluid counts: another mod's fluid becomes an HBM fluid when HBM meets it. |
 | `fluid(id)` | object or `null` | Everything below in one object. `null` for an unknown id. |
 | `fluidTraits(id)` | list of strings | Phase, flags and trait names as the `fluid_property` file spells them (`liquid`, `gaseous`, `viscous`, `flammable`, ...). Empty for an unknown id. |
@@ -152,7 +156,7 @@ Crucible and foundry materials.
 
 | Method | Returns | Notes |
 |---|---|---|
-| `materials()` | list of strings | Every material name, in registration order. |
+| `materials()` | list of strings | Every material name in HBM's order: 1.7's first, then addon and script materials. |
 | `material(name)` | object or `null` | `null` for an unknown name. |
 
 The object from `material(name)`:
@@ -160,14 +164,14 @@ The object from `material(name)`:
 | Key | Type | Meaning |
 |---|---|---|
 | `name` | string | `iron` |
-| `displayName` | string | The shown name |
+| `displayName` | string | The English or script-given name, untranslated (the game shows `hbmmat.<name>`) |
 | `solidColorLight`, `solidColorDark` | integer | Solid colours, `0xRRGGBB` |
 | `moltenColor` | integer | Molten colour, `0xRRGGBB` |
 | `smelting` | string | `NOT_SMELTABLE`, `VAPORIZES`, `BREAKS`, `SMELTABLE` or `ADDITIVE` |
 | `smeltsInto` | string | The material it melts into (its own name when it melts into itself) |
 | `convIn`, `convOut` | integer | `convIn` of this material melt into `convOut` of `smeltsInto` |
 | `autogen` | list of strings | The shapes HBM generates items for (`INGOT`, `PLATE`, ...) |
-| `tags` | map | Shape name to the `c:` item tag that makes an item count as that shape (`INGOT` to `c:ingots/iron`) |
+| `tags` | map | Every shape but `ORE` to the `c:` item tag that makes an item count as that shape (`INGOT` to `c:ingots/iron`) |
 
 ```js
 const iron = HBM.material('iron')
@@ -178,9 +182,9 @@ console.info(iron.tags.INGOT)  // c:ingots/iron
 
 | Method | Returns | Notes |
 |---|---|---|
-| `itemHazards(stack)` | list of objects | One `{type, level}` per hazard on the stack. `type` is the hazard id (`hbm:radiation`), `level` the value after modifiers, as the tooltip shows it. Empty for a harmless or empty stack. |
+| `itemHazards(stack)` | list of objects | One `{type, level}` per hazard entry, so a type can repeat. `type` is the hazard id (`hbm:radiation`), `level` the per-item value after modifiers, as the tooltip shows it. Empty for a harmless or empty stack. |
 | `itemHazardLevel(stack, type)` | number | The stack's total level of one hazard type. `type` is `'hbm:radiation'` or a bare `'radiation'`. 0 for an unknown type. |
-| `itemRadiation(stack)` | number | The stack's radiation in RAD/s, what the tooltip and the Geiger counter use. |
+| `itemRadiation(stack)` | number | The radiation of one item of the stack in RAD/s, what the tooltip and the Geiger counter use. |
 | `hazardTypes()` | list of strings | Every hazard type id (`hbm:radiation`, `hbm:asbestos`, ..., other mods' too). |
 
 To change item hazards, use the hazard [data maps](../data-maps/overview/), not scripts.

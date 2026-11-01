@@ -26,6 +26,8 @@ server. The log then says:
 [HBM] Added 2 material(s) from startup scripts
 ```
 
+The event runs once per game, so changed materials take effect only after a restart.
+
 A request that cannot be applied is logged and skipped, never thrown into the game. For example:
 
 ```
@@ -43,6 +45,7 @@ Starts a new material and returns its builder.
 - `name`: lower-case letters, digits and `_` only. Anything else throws
   `A material name is lower case letters, digits and _: <name>`.
 - The name must not be taken by any material, HBM's or another mod's. Check with `HBM.materials()` in a server script.
+  `phosphorus` and `th232` are also taken, though not in that list.
 - Only callable while the event runs. Calling it later throws `HBMEvents.registry is over; ...`.
 
 ### Builder methods
@@ -51,7 +54,7 @@ All return the builder, so they chain. Each is optional.
 
 | Method | Default | Meaning |
 |---|---|---|
-| `displayName(text)` | the name in title case (`brass_scrap` becomes "Brass Scrap") | The name players see. |
+| `displayName(text)` | the name in title case (`brass_scrap` becomes "Brass Scrap") | The name players see, unless a lang entry `hbmmat.<name>` exists. |
 | `colors(solidLight, solidDark, molten)` | `0xFF4A00`, `0x802000`, `0xFF4A00` | Colours as `0xRRGGBB`: the light and dark solid shades (items, slag) and the molten colour (crucible, foundry, casting). |
 | `smelting(behavior)` | `NOT_SMELTABLE` | How the material behaves in a crucible, see below. Case-insensitive. An unknown value throws. |
 | `smeltsInto(material, in, out)` | itself, 1, 1 | Melts into another material: `in` units of this make `out` units of that, as coal melts into carbon. `in` and `out` must be above 0. `material` must already exist when HBM applies the request (HBM's, another mod's, or a script material requested earlier). |
@@ -88,12 +91,13 @@ built into the mod). Instead, any item counts as the material through the common
 
 Amounts are in HBM's material units: 72 is one ingot, shown in game as 144 mB (two millibuckets per unit). HBM knows more
 shapes (dense wires, cast and welded plates, pipes, gun parts, ...); `HBM.material('<name>').tags` lists every shape's
-tag. Ore tags (`c:ores/<name>`) do not melt.
+tag. Ore tags (`c:ores/<name>`) do not melt unless a `material_distribution` row covers them.
 
 An item melts in a crucible only when the material it melts into (`smeltsInto`, itself by default) is `SMELTABLE` or
 `ADDITIVE`. A material left at `NOT_SMELTABLE` is known to HBM but its items do not melt.
 
-A `material_distribution` row for one of the item's tags (see the datapack section) wins over this tag lookup.
+A `material_distribution` tag row for one of the item's tags (see the datapack section) wins over this tag lookup; an
+item row adds to it.
 
 Tag your items in a server script with KubeJS's tag event, or in a datapack:
 
@@ -143,7 +147,7 @@ There is no fluid builder in `HBMEvents.registry`, and none is needed:
 ```
 
 That example is HBM's own `hbm:oxygen` file, with the path changed. New trait **types** (a trait name HBM does not have)
-need Java: an addon mod's `FluidProperties.registerTrait`.
+need Java: an addon mod's `FluidProperties.registerTrait`, or `FluidProperties.registerFlag` for a new name in `flags`.
 
 Then use the fluid in recipes like any other:
 

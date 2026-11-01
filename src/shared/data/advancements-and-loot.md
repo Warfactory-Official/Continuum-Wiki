@@ -14,20 +14,20 @@ HBM adds its own criterion triggers. A datapack can use them in its own advancem
 | Trigger | Fires when | `kinds` | `item` | `value` |
 |---|---|---|---|---|
 | `hbm:item_produced` | The player takes an item from a machine's output or makes it on an anvil. | | the item | |
-| `hbm:radiation` | The player's radiation passes a threshold. | `poison` (200 RAD), `death` (1000 RAD) | | |
-| `hbm:digamma` | The player's digamma changes. | | | the new digamma level |
+| `hbm:radiation` | The player's radiation reaches a band. | `poison` (200 to 399 RAD), `death` (killed at 1000 RAD) | | |
+| `hbm:digamma` | The player's digamma rises above 0. | `see` (above 0), `feel` (2), `know` (10) | | the new digamma level |
 | `hbm:detonation` | A blast or meltdown happens near the player. | `nuke`, `rbmk`, `zirnox`, `watz`, `refinery`, `fluid_tank`, `digamma_spear`, `nuclear_creeper`, `soyuz_exhaust` | | |
 | `hbm:boss_killed` | A boss dies near the player. | `maskman`, `meltdown`, `worm`, `ufo` | | |
-| `hbm:orbit` | A payload the player launched reaches orbit. | | the payload | |
-| `hbm:satellite_action` | A satellite in orbit carries out the player's command. | | the satellite | |
-| `hbm:particle_produced` | A particle accelerator collision makes a particle near the player. | | the particle | |
-| `hbm:smoked` | The player finishes smoking an item. | | the item | |
-| `hbm:consumed` | The player finishes drinking an HBM drink. | | the item | |
+| `hbm:orbit` | A Soyuz carrying a flame pony, or the Horizons satellite, reaches orbit. | | `hbm:missile_soyuz_0` or `hbm:sat_gerald` | |
+| `hbm:satellite_action` | The Horizons satellite fires. | | `hbm:sat_gerald` | |
+| `hbm:particle_produced` | A particle accelerator makes a digamma particle near the player. | | `hbm:particle_digamma` | |
+| `hbm:smoked` | The player finishes smoking a cigarette. | | `hbm:cigarette` | |
+| `hbm:consumed` | The player finishes drinking radium coffee. | | `hbm:coffee_radium` | |
 | `hbm:room_opened` | The player opens a red room keyhole. | | | |
 | `hbm:bled_out` | The Ghost of Kauai-Moho's bleeding takes the player's last max health. | | | |
 | `hbm:bolted` | The player is killed by a boltgun bolt. | | | |
-| `hbm:dissolved` | An item dissolves in acid near the player. | | the item | |
-| `hbm:crushed` | A falling boxcar crushes an entity near the player. | the crushed entity's type id | | |
+| `hbm:dissolved` | A slime ball dissolves in sulfuric acid near the player. | | `minecraft:slime_ball` | |
+| `hbm:crushed` | A falling boxcar kills a tainted creeper near the player. | `hbm:entity_mob_tainted_creeper` | | |
 
 Who counts as "near", and how far, follows 1.7 for each event.
 
@@ -62,7 +62,7 @@ Every HBM trigger takes the same optional `conditions`, on every Minecraft versi
 A condition on an item:
 
 ```json
-"conditions": { "item": { "items": ["hbm:sat_foeq"] } }
+"conditions": { "item": { "items": ["hbm:sat_gerald"] } }
 ```
 
 The `display` and `icon` shapes are vanilla's and differ between versions (`{"item": ...}` on 1.20.1); the trigger
@@ -71,8 +71,8 @@ conditions do not.
 ## golemcore:requires
 
 A loot condition that holds while every listed flag holds. It takes the same flags as recipes
-([recipe flags](../../recipes/removing-recipes/#golemrequires)); prefix a flag with `!` to negate it. It is read at each
-drop, so a config change applies at once.
+([recipe flags](../../recipes/removing-recipes/#golemrequires)); prefix a flag with `!` to negate it. An undeclared flag fails,
+negated or not. It is read at each drop, but HBM's flags follow `hbm.cfg`, which is read when the game starts.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -98,7 +98,8 @@ except that a 1-in-3 chance is a `random_chance` of 0.33333334.
 |---|---|
 | `entity_mob_gold_creeper` | Gold crystals: 5 to 10 + 2 × Looting from a player kill, otherwise 3 |
 | `entity_mob_nuclear_creeper` | 0 to 2 TNT plus 0 to Looting more, a creeper coin one time in 3 |
-| `entity_mob_phosgene_creeper`, `entity_mob_tainted_creeper` | 0 to 2 gunpowder or TNT plus 0 to Looting more |
+| `entity_mob_phosgene_creeper` | 0 to 2 gunpowder plus 0 to Looting more |
+| `entity_mob_tainted_creeper` | 0 to 2 TNT plus 0 to Looting more |
 | `entity_mob_volatile_creeper` | 2 to 4 sulfur, 1 or 2 dynamite sticks |
 | `entity_fucc_a_ducc` (duck) | 0 to 2 feathers plus 0 to Looting more, a chicken (cooked when it burns) |
 | `entity_pigeon` | 0 to 2 feathers plus 0 to Looting more |
@@ -140,6 +141,12 @@ rolls the table as many times as 1.7 drew from the pool, and puts each stack int
 what was there; a stack larger than its item's limit goes in as single items. Replace a table to change what a structure
 holds. A pool with no table of that name (an addon's own pool) is drawn from directly.
 
+With Lootr installed, structure chests get `hbm:chests/<pool>/x2` to `x32` instead, tables that roll
+`hbm:chests/<pool>` that many times, so replacing the pool's table changes them too.
+
+On 1.20.1, vanilla `minecraft:set_count` caps a count at the item's stack limit. A 1.20.1 datapack can use Golem Core's
+uncapped `golemcore:set_count` (same fields) instead.
+
 ### hbm:fill_fluid
 
 A loot function that fills a fluid container the way an item pool row's `fluid` does: a cell becomes that fluid's cell, a
@@ -150,4 +157,4 @@ tank or canister is filled. `fluid` is HBM's upper-case fluid name.
 ```
 
 HBM's additions to vanilla chests (dungeons, mineshafts) are added to vanilla's tables when they load, so a datapack that
-replaces a vanilla chest loot table still gets HBM's extra items.
+replaces a vanilla chest loot table still gets HBM's extra items. On 1.20.1 Forge it does not; copy them into your table.

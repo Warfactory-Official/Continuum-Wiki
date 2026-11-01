@@ -20,13 +20,14 @@ See [Troubleshooting](../troubleshooting/#fluid-amounts-mb-and-droplets).
 ServerEvents.recipes(event => {
   // output, input, stamp
   event.recipes.hbm.press('minecraft:diamond', 'minecraft:coal_block', 'flat').id('kubejs:press/diamond')
-  // two gold blocks in, one emerald out (HBM's counted ingredient form)
-  event.recipes.hbm.press('minecraft:emerald', {ingredient: 'minecraft:gold_block', count: 2}, 'flat')
-    .id('kubejs:press/emerald')
+  // another stamp
+  event.recipes.hbm.press('minecraft:emerald', 'minecraft:gold_block', 'plate').id('kubejs:press/emerald')
   // counted output, tag input
   event.recipes.hbm.press('3x minecraft:paper', '#minecraft:planks', 'flat').id('kubejs:press/paper')
 })
 ```
+
+A press takes one input item per operation, so an input count has no effect.
 
 ## Chemical plant recipe with fluids
 
@@ -53,12 +54,12 @@ and a lang entry for the `name` (`"kjs.oxygen_from_iron": "Oxygen from Iron"`).
 ```js title="kubejs/server_scripts/remove.js"
 ServerEvents.recipes(event => {
   // one recipe, by id
-  event.remove({id: 'hbm:press/ball_resin'})
+  event.remove({id: 'hbm:press/briquette_lignite'})
   // every press recipe that makes compressed biomass
   event.remove({type: 'hbm:press', output: 'hbm:biomass_compressed'})
   // every HBM shredder recipe that takes cobblestone
   event.remove({type: 'hbm:shredder', input: 'minecraft:cobblestone'})
-  // press recipes take oak logs instead of jungle logs (counts are kept)
+  // the resin ball press recipe takes oak logs instead of jungle logs (counts are kept)
   event.replaceInput({type: 'hbm:press'}, 'minecraft:jungle_log', 'minecraft:oak_log')
 })
 ```
@@ -105,7 +106,7 @@ HBMEvents.missileLaunched(event => {
 
 ## Irradiate on an event
 
-Leave fallout where any missile lands, and dose whoever sets off a bomb with a detonator.
+Leave fallout where any ballistic missile lands, and dose the player who sets off a bomb with a detonator.
 
 ```js title="kubejs/server_scripts/fallout.js"
 HBMEvents.missileImpact(event => {
@@ -114,7 +115,8 @@ HBMEvents.missileImpact(event => {
 })
 
 HBMEvents.bombDetonated(event => {
-  if (event.success && event.detonator) {
+  // the dead man's detonator reports its dropped item
+  if (event.success && event.detonator && event.detonator.isLiving()) {
     HBM.contaminate(event.detonator, 'RADIATION', 'HAZMAT', 20)
   }
 })
@@ -133,7 +135,8 @@ HBMEvents.machineRecipeCompleted(event => {
 })
 ```
 
-The counter resets on `/reload`. Keep the handler short: it runs for every finished operation of every recipe machine.
+The counter resets on `/reload`. Keep the handler short: it runs for every finished operation of every
+[generic-table machine](../events/#machinerecipecompleted).
 
 ## Read fluid and material data
 
