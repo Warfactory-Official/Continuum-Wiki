@@ -168,8 +168,11 @@ listed in `dejson-classes.txt`.
 `CLIMBABLE`. Any other: `BlockTag.of("ns:path")`, `ItemTag.of("ns:path")`, `EntityTag.of("ns:path")`. Tag memberships
 from every mod accumulate.
 
-`.tab(...)` takes any `TabTarget`. HBM's `com.hbm.creativetabs.HbmTab` lists your items in HBM's tabs: `MATERIALS`,
-`CONTROL`, `TEMPLATES`, `RESOURCES`, `BLOCKS`, `MACHINES`, `BOMBS`, `MISSILES`, `WEAPONS`, `CONSUMABLES`.
+`.tab(...)` takes a `TabTarget` (`dev.golem.core.registry.TabTarget`): "a creative tab this item goes in". It has one
+method, `list(item)`, which the chain calls with the item's handle; the tab keeps the handle and shows the item when
+the tab is built. You do not implement it for HBM's tabs: each constant of `com.hbm.creativetabs.HbmTab` already is one,
+so `.tab(HbmTab.BLOCKS)` is all it takes. The constants are `MATERIALS`, `CONTROL`, `TEMPLATES`, `RESOURCES`, `BLOCKS`,
+`MACHINES`, `BOMBS`, `MISSILES`, `WEAPONS` and `CONSUMABLES`.
 `ModTabs.displayStacks(tab, handle, () -> stacks)` lists an item's component variants instead of its default stack. For
 vanilla's tabs use Golem Core's `dev.golem.core.registry.Tabs` (`modifyEntries`, `insertBefore`).
 
@@ -180,7 +183,8 @@ gets `Armors.equippable(properties, slot, asset)` for 26.1.
 
 An addon's tab is a vanilla `CreativeModeTab` on your own `DeferredRegister`, the way HBM registers its ten. Vanilla's
 builder works on every node, but the output its `displayItems` hands you is a protected type, so fill the tab with
-`Tabs.modifyEntries` instead. A list behind a `TabTarget` lets your chains write `.tab(MyTabs.MAIN)`.
+`Tabs.modifyEntries` instead. Your tab's `TabTarget` is a lambda that adds each listed item to a list, and
+`modifyEntries` shows that list; your chains then write `.tab(MyTabs.MAIN)` exactly as they would `.tab(HbmTab.BLOCKS)`.
 
 ```java title="com/example/myaddon/registry/MyTabs.java"
 package com.example.myaddon.registry;
@@ -204,7 +208,7 @@ public final class MyTabs {
             DeferredRegister.create(() -> Registries.CREATIVE_MODE_TAB, MyAddon.MOD_ID);
 
     private static final List<RegistryObject<? extends Item>> MAIN_ITEMS = new ArrayList<>();
-    public static final TabTarget MAIN = MAIN_ITEMS::add;
+    public static final TabTarget MAIN = item -> MAIN_ITEMS.add(item);
 
     public static final RegistryObject<CreativeModeTab> MAIN_TAB = TABS.register("main", () ->
             CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
