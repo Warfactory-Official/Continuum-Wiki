@@ -176,6 +176,64 @@ vanilla's tabs use Golem Core's `dev.golem.core.registry.Tabs` (`modifyEntries`,
 An item worn in an armour slot without being armour implements Golem Core's `dev.golem.core.world.Wearable` and also
 gets `Armors.equippable(properties, slot, asset)` for 26.1.
 
+### Your own creative tab
+
+An addon's tab is a vanilla `CreativeModeTab` on your own `DeferredRegister`, the way HBM registers its ten. Vanilla's
+builder works on every node, but the output its `displayItems` hands you is a protected type, so fill the tab with
+`Tabs.modifyEntries` instead. A list behind a `TabTarget` lets your chains write `.tab(MyTabs.MAIN)`.
+
+```java title="com/example/myaddon/registry/MyTabs.java"
+package com.example.myaddon.registry;
+
+import com.example.myaddon.MyAddon;
+import dev.golem.core.registry.DeferredRegister;
+import dev.golem.core.registry.RegistryObject;
+import dev.golem.core.registry.TabTarget;
+import dev.golem.core.registry.Tabs;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+public final class MyTabs {
+
+    public static final DeferredRegister<CreativeModeTab> TABS =
+            DeferredRegister.create(() -> Registries.CREATIVE_MODE_TAB, MyAddon.MOD_ID);
+
+    private static final List<RegistryObject<? extends Item>> MAIN_ITEMS = new ArrayList<>();
+    public static final TabTarget MAIN = MAIN_ITEMS::add;
+
+    public static final RegistryObject<CreativeModeTab> MAIN_TAB = TABS.register("main", () ->
+            CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
+                    .title(Component.translatable("itemGroup.myaddon.main"))
+                    .icon(() -> new ItemStack(MyBlocks.EXAMPLE_BLOCK_ITEM.get()))
+                    .build());
+
+    private MyTabs() {}
+
+    public static void init() {
+        Tabs.modifyEntries(MAIN_TAB.getKey(), entries -> {
+            for (var item : MAIN_ITEMS) entries.accept(new ItemStack(item.get()));
+        });
+    }
+}
+```
+
+Call `MyTabs.init()` from `declare()`, list items with `.tab(MyTabs.MAIN)` (or `MyTabs.MAIN.list(handle)`), and name
+the tab in your lang file (`"itemGroup.myaddon.main": "My Addon"`). Golem Core fills `TABS` with your other registers.
+An addon from the [template generator](../../getting-started/template-generator/) has this class already.
+
+- Ask for `MAIN_TAB.getKey()` in `init()`, never in a static initialiser. A listed class that writes
+  `.tab(MyTabs.MAIN)` loads `MyTabs` in Dejson's [plain JVM](#the-plain-jvm-rule), where 1.20.1 cannot create a key.
+- The icon is a supplier: no item exists yet when the tab is registered.
+- Accept each stack once. NeoForge crashes the creative inventory on a duplicate entry.
+- For an item with variants (a stack per fluid, per charge level), accept each `ItemStack` yourself inside
+  `modifyEntries`.
+- HBM builds all ten of its tabs with `Row.TOP, 0`; every loader places modded tabs on its own pages.
+
 ## Block entities, menus, sounds and entities
 
 ```java

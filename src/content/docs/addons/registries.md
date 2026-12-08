@@ -187,6 +187,7 @@ Smaller tables HBM keeps in code, each with a public method to add to it. Call t
 | A SILEX tiny waste item | `SILEXRecipes.addTinyWaste(String tinyItemId, String fullItemId)`: the tiny item runs the full item's row |
 | A foundry mold output | `add(NTMMaterial mat, Supplier<ItemStack> out)` on an `ItemMold.MoldMulti`, `override(mat, stack)` on an `ItemMold.MoldBlock`, from `ItemMold.getMold(stack)` |
 | An item in an HBM creative tab | `.tab(HbmTab.X)` on the chain, or `ModTabs.addTo(HbmTab tab, RegistryObject<? extends Item> item)` (also `insertAfter`, `insertBefore`, `remove`) |
+| A creative tab of your own | a vanilla `CreativeModeTab` on your own `DeferredRegister`, filled with Golem Core's `Tabs.modifyEntries` ([Registering content](../registering-content/#your-own-creative-tab)) |
 | A furnace fuel | a `neoforge:furnace_fuels` data map for NeoForge (Dejson: `dev.golem.core.dejson.DataMaps.furnaceFuels().burnTime(id, ticks)` then `.register()`), plus `dev.golem.core.registry.Fuels.register(Map<? extends Supplier<? extends Item>, Integer>)` from `registered()` for Fabric and Forge (a no-op on NeoForge) |
 | A plushie that HBM's presses squash | a block entity extending `com.hbm.tileentity.deco.TileEntityPressablePlushie` |
 | A 1.7 tile entity in your bundled NBT structures | `world.gen.nbt.LegacyStructureTiles.registerDataMigration(String tileId, UnaryOperator<CompoundTag> migration)`, by 1.7 tile id |

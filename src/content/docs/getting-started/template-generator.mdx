@@ -25,8 +25,9 @@ Continue with [Your first datapack](../../datapacks/first-datapack/).
 ## Addon mod
 
 The zip holds a Gradle project laid out as on [Project setup](../../addons/project-setup/), for the targets you picked.
-With the example box ticked, it has the block, recipes and hook from [Your first addon mod](../../addons/first-addon/),
-named after your main class (`MyAddonBlocks` for `MyAddon`). The generator fills in what the setup page has you look
+With the example box ticked, it has the block, creative tab, recipes and hook from [Your first addon mod](../../addons/first-addon/),
+named after your main class (`MyAddonBlocks` and `MyAddonTabs` for `MyAddon`). Every item you list with
+`.tab(MyAddonTabs.MAIN)` goes in the addon's own tab. The generator fills in what the setup page has you look
 up by hand, from the newest releases when the wiki was last built:
 
 - the Golem Core and NTM - Continuum release versions in `gradle.properties`, and GemRender's CurseForge file id in each

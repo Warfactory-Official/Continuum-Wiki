@@ -23,6 +23,7 @@ my-addon/
     MyAddon.java
     MyAddonEntry.java
     registry/MyBlocks.java
+    registry/MyTabs.java
     recipe/MyCraftingRecipes.java
     platform/neoforge/NeoForgeInit.java
     platform/forge/ForgeInit.java
@@ -59,13 +60,12 @@ public final class MyAddon {
 ## 2. A block
 
 A registration class owns its registers and a `Registrar` over them. One chain registers the block and states its model,
-blockstate, loot table and mining tag; a second registers its item and lists it in HBM's Blocks tab.
+blockstate, loot table and mining tag; a second registers its item and lists it in the addon's own creative tab.
 
 ```java title="com/example/myaddon/registry/MyBlocks.java"
 package com.example.myaddon.registry;
 
 import com.example.myaddon.MyAddon;
-import com.hbm.creativetabs.HbmTab;
 import com.hbm.registration.Presets;
 import dev.golem.core.registry.BlockTag;
 import dev.golem.core.registry.DeferredRegister;
@@ -85,7 +85,7 @@ public final class MyBlocks {
     public static final RegistryObject<Block> EXAMPLE_BLOCK = REG.simpleBlock("example_block",
                     p -> p.strength(5.0F, 10.0F).sound(SoundType.METAL).requiresCorrectToolForDrops())
             .transform(Presets.cubeAll()).loot(Loot.self()).tag(BlockTag.PICKAXE);
-    public static final RegistryObject<BlockItem> EXAMPLE_BLOCK_ITEM = REG.blockItem(EXAMPLE_BLOCK).tab(HbmTab.BLOCKS);
+    public static final RegistryObject<BlockItem> EXAMPLE_BLOCK_ITEM = REG.blockItem(EXAMPLE_BLOCK).tab(MyTabs.MAIN);
 
     private MyBlocks() {}
 
@@ -99,12 +99,62 @@ public final class MyBlocks {
 
 ```json title="assets/myaddon/lang/en_us.json"
 {
-  "block.myaddon.example_block": "Example Block"
+  "block.myaddon.example_block": "Example Block",
+  "itemGroup.myaddon.main": "My Addon"
 }
 ```
 
 The static initialiser above follows the [plain-JVM rule](../registering-content/#the-plain-jvm-rule): `SoundType.METAL`
 is read inside the properties lambda, never at class load.
+
+### A creative tab
+
+`MyTabs` registers the addon's tab and fills it with every item whose chain says `.tab(MyTabs.MAIN)`. Its title is the
+`itemGroup.myaddon.main` lang key above.
+
+```java title="com/example/myaddon/registry/MyTabs.java"
+package com.example.myaddon.registry;
+
+import com.example.myaddon.MyAddon;
+import dev.golem.core.registry.DeferredRegister;
+import dev.golem.core.registry.RegistryObject;
+import dev.golem.core.registry.TabTarget;
+import dev.golem.core.registry.Tabs;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+public final class MyTabs {
+
+    public static final DeferredRegister<CreativeModeTab> TABS =
+            DeferredRegister.create(() -> Registries.CREATIVE_MODE_TAB, MyAddon.MOD_ID);
+
+    private static final List<RegistryObject<? extends Item>> MAIN_ITEMS = new ArrayList<>();
+    public static final TabTarget MAIN = MAIN_ITEMS::add;
+
+    public static final RegistryObject<CreativeModeTab> MAIN_TAB = TABS.register("main", () ->
+            CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
+                    .title(Component.translatable("itemGroup.myaddon.main"))
+                    .icon(() -> new ItemStack(MyBlocks.EXAMPLE_BLOCK_ITEM.get()))
+                    .build());
+
+    private MyTabs() {}
+
+    public static void init() {
+        Tabs.modifyEntries(MAIN_TAB.getKey(), entries -> {
+            for (var item : MAIN_ITEMS) entries.accept(new ItemStack(item.get()));
+        });
+    }
+}
+```
+
+`init()` asks for the tab's key, which 1.20.1 cannot create in Dejson's plain JVM, so it runs from the entry (step 5),
+never at class load. To list an item in one of HBM's tabs instead, write `.tab(HbmTab.BLOCKS)`; see
+[Your own creative tab](../registering-content/#your-own-creative-tab) for the rest.
 
 ## 3. A crafting recipe
 
@@ -167,13 +217,14 @@ For a table's worth of rows, write them in Java instead: see [Recipes and data](
 
 ## 5. A hook and the entry
 
-`MyAddonEntry` is the mod's start-up. `declare()` loads the registration class and registers a listener on HBM's
+`MyAddonEntry` is the mod's start-up. `declare()` loads the registration class, fills the creative tab and registers a listener on HBM's
 `MACHINE_RECIPE_COMPLETED` hook, which fires on the server when a recipe-module machine finishes an operation.
 
 ```java title="com/example/myaddon/MyAddonEntry.java"
 package com.example.myaddon;
 
 import com.example.myaddon.registry.MyBlocks;
+import com.example.myaddon.registry.MyTabs;
 import com.hbm.api.event.HbmEvents;
 import dev.golem.core.platform.ModEntry;
 
@@ -182,6 +233,7 @@ public final class MyAddonEntry implements ModEntry {
     @Override
     public void declare() {
         MyBlocks.init();
+        MyTabs.init();
         HbmEvents.MACHINE_RECIPE_COMPLETED.register(event -> {
             if (event.recipe().equals("ass.example_block")) {
                 MyAddon.LOG.info("Example block made at {} by {}", event.pos(), event.machine());
@@ -251,7 +303,7 @@ The Forge file is written commented out because the active node is 26.1 NeoForge
 
 Check for positive signals, not just a clean start:
 
-- In a creative world, the Example Block is in HBM's Blocks tab, shows its texture and drops itself when mined with a
+- In a creative world, the Example Block is in the My Addon tab, shows its texture and drops itself when mined with a
   pickaxe.
 - The crafting recipe and the assembly machine recipe show in the recipe viewer (JEI or REI).
 - Run an assembly machine on the recipe; the log shows `Example block made at ...`.

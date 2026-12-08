@@ -1,7 +1,6 @@
 package {{package}}.registry;
 
 import {{package}}.{{className}};
-import com.hbm.creativetabs.HbmTab;
 import com.hbm.registration.Presets;
 import dev.golem.core.registry.BlockTag;
 import dev.golem.core.registry.DeferredRegister;
@@ -22,7 +21,7 @@ public final class {{className}}Blocks {
     public static final RegistryObject<Block> EXAMPLE_BLOCK = REG.simpleBlock("example_block",
                     p -> p.strength(5.0F, 10.0F).sound(SoundType.METAL).requiresCorrectToolForDrops())
             .transform(Presets.cubeAll()).loot(Loot.self()).tag(BlockTag.PICKAXE);
-    public static final RegistryObject<BlockItem> EXAMPLE_BLOCK_ITEM = REG.blockItem(EXAMPLE_BLOCK).tab(HbmTab.BLOCKS);
+    public static final RegistryObject<BlockItem> EXAMPLE_BLOCK_ITEM = REG.blockItem(EXAMPLE_BLOCK).tab({{className}}Tabs.MAIN);
 
     private {{className}}Blocks() {}
 
