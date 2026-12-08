@@ -238,6 +238,65 @@ An addon from the [template generator](../../getting-started/template-generator/
   `modifyEntries`.
 - HBM builds all ten of its tabs with `Row.TOP, 0`; every loader places modded tabs on its own pages.
 
+## Items
+
+An item with behaviour of its own extends Golem Core's `dev.golem.core.world.CompatItem` and registers with
+`REG.item(name, MyItem::new, p -> p.stacksTo(1))`. Vanilla's item methods change shape between 1.20.1 and 26.1 (`use`
+returns a holder before 1.21.2, `inventoryTick` lost its slot index, the tooltip context changed), so override the
+`compat*` method instead; `CompatItem` calls it from whichever vanilla method the node has.
+
+| Override | Replaces | Notes |
+|---|---|---|
+| `compatUse(level, player, hand)` | `use` | returns an `InteractionResult` on every node |
+| `compatInventoryTick(stack, level, owner, slot, held)` | `inventoryTick` | server only. Below 26.1 `slot` is always null and `held` means the main hand; on 26.1 an offhand item is `held` with `slot` `OFFHAND`. Test the main hand as `held && slot != EquipmentSlot.OFFHAND` |
+| `appendCompatHoverText(stack, context, tooltip, flag)` | `appendHoverText` | tooltip lines after vanilla's |
+| `compatHurtEnemy(stack, target, attacker)` | `hurtEnemy` | after a successful melee hit |
+| `compatUseDuration(stack, entity)`, `compatUseAnimation(stack)`, `compatReleaseUsing(stack, level, entity, timeLeft)` | `getUseDuration`, `getUseAnimation`, `releaseUsing` | held-use items (drinks, bows); `UseAnimation` is `NONE`, `BOW`, `DRINK` or `EAT` |
+| `compatCanDestroyBlock(stack, state, level, pos, user)` | `canDestroyBlock` / `canAttackBlock` | `false` keeps the item from breaking blocks (a gun on the attack button) |
+
+```java title="com/ntmspace/breathing/ItemLoxTank.java (shortened)"
+public class ItemLoxTank extends CompatItem {
+
+    public ItemLoxTank(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    protected InteractionResult compatUse(Level level, Player player, InteractionHand hand) {
+        if (level.isClientSide()) return InteractionResult.SUCCESS;
+        // ... fill the worn helmet's oxygen tank, shrink the stack
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    protected void appendCompatHoverText(ItemStack stack, CompatTooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.literal("Fills a worn PLSS with 1000mB of oxygen"));
+    }
+}
+```
+
+A block item of your own class extends `dev.golem.core.world.CompatBlockItem`, which has the same overrides. Tools,
+swords and armour have `CompatToolItem`, `CompatSwordItem` and `CompatArmorItem`; a tool tier is
+`ToolTier.of(..., () -> repairTag)`.
+
+### Tooltips
+
+HBM hides long descriptions behind Shift. `com.hbm.blocks.StandardInfo.add(tooltip, key)` adds the yellow lines `key.0`,
+`key.1`, ... from the lang file while Shift is held, and "Hold <LSHIFT> to display more info" otherwise; `addLines`
+adds them without the Shift gate. Call it from `appendCompatHoverText`.
+
+A block gets this with no item class: implement `com.hbm.blocks.ITooltipProvider` on the block, and its item shows
+`block.<ns>.<path>.desc.0`, `.desc.1`, ... The item from `REG.blockItem(block)` is a `CompatBlockItem`, which asks the
+block first. Any other block-side lines come from Golem Core's `dev.golem.core.world.BlockTooltip`
+(`appendBlockTooltip(stack, tooltip, flag)`), written ahead of the item's own.
+
+```json title="assets/myaddon/lang/en_us.json"
+{
+  "block.myaddon.scrubber.desc.0": "Removes smoke from the air around it",
+  "block.myaddon.scrubber.desc.1": "Needs 100 HE/t"
+}
+```
+
 ## Block entities, menus, sounds and entities
 
 ```java
@@ -262,6 +321,133 @@ A block implementing Golem Core's `TickingBlock` gets its ticker from the type. 
 types whose client side receives a position (`typeWithPos`), a hand (`typeWithHand`), an entity (`typeWithEntity`) or an
 int (`typeWithInt`), and opens them on the server (`openWithPos`, `openWithHand`, `openWithEntity`, `openWithInt`).
 
+### A machine menu
+
+A `typeWithPos` menu has two constructors. The client one takes the position `Menus.openWithPos` sent; the server one
+takes the block entity, which implements vanilla's `MenuProvider` (an HBM-style machine's `TileEntityMachineBase`
+is already a `Container` and names the screen from `getDefaultName()`).
+
+```java title="com/example/myaddon/inventory/ContainerScrubber.java"
+public class ContainerScrubber extends AbstractContainerMenu {
+
+    private static final int MACHINE_SLOTS = 2;
+    private final Container machine;
+    private final BlockPos pos;
+
+    public ContainerScrubber(int id, Inventory inventory, BlockPos pos) {
+        this(id, inventory, inventory.player.level().getBlockEntity(pos) instanceof TileEntityScrubber te
+                ? te : new SimpleContainer(MACHINE_SLOTS), pos);
+    }
+
+    public ContainerScrubber(int id, Inventory inventory, TileEntityScrubber machine) {
+        this(id, inventory, machine, machine.getBlockPos());
+    }
+
+    private ContainerScrubber(int id, Inventory inventory, Container machine, BlockPos pos) {
+        super(MyMachines.SCRUBBER_MENU.get(), id);
+        this.machine = machine;
+        this.pos = pos;
+        addSlot(new Slot(machine, 0, 44, 36) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return machine.canPlaceItem(0, stack);
+            }
+        });
+        addSlot(new Slot(machine, 1, 116, 36) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return false;
+            }
+        });
+        for (int row = 0; row < 3; row++)
+            for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
+        for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 8 + col * 18, 142));
+    }
+
+    public Container machine() {
+        return machine;
+    }
+
+    public BlockPos pos() {
+        return pos;
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return machine.stillValid(player);
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        Slot slot = slots.get(index);
+        if (!slot.hasItem()) return ItemStack.EMPTY;
+        ItemStack stack = slot.getItem();
+        ItemStack result = stack.copy();
+        boolean moved = index < MACHINE_SLOTS
+                ? InventoryUtil.mergeItemStack(slots, stack, MACHINE_SLOTS, slots.size(), true)
+                : InventoryUtil.mergeItemStack(slots, stack, 0, MACHINE_SLOTS, false);
+        if (!moved) return ItemStack.EMPTY;
+        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
+        else slot.setChanged();
+        slot.onTake(player, stack);
+        return result;
+    }
+}
+```
+
+The block entity returns `new ContainerScrubber(id, inventory, this)` from `createMenu`, and the block opens it:
+
+```java
+@Override
+protected InteractionResult onUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    if (level.isClientSide()) return InteractionResult.SUCCESS;
+    if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof TileEntityScrubber te) {
+        Menus.openWithPos(serverPlayer, te, pos);
+    }
+    return InteractionResult.SUCCESS;
+}
+```
+
+- Override `onUseWithoutItem` from `CompatBlock`, which calls it on every node. Return `SUCCESS` on both sides: a block
+  that returns `PASS` never opens.
+- Shift-click goes through `com.hbm.util.InventoryUtil.mergeItemStack`, which asks each slot's `mayPlace` before topping
+  up a stack. Vanilla's `moveItemStackTo` does not, so one input can fill every slot.
+- A plain `Slot` takes anything. Gate an input slot on the machine's `canPlaceItem` (HBM machines answer from
+  `isItemValidForSlot`) and make an output slot refuse everything.
+- Register the screen with `ClientRegistrations.screens` ([Screens and renderers](#screens-and-renderers)).
+
+### Buttons and controls
+
+A screen button or slider that changes the machine sends a control event. The block entity implements
+`com.hbm.interfaces.IControlReceiver`, and the screen sends a `CompoundTag` to its position:
+
+```java
+// The block entity
+@Override
+public void receiveControl(CompoundTag data) {
+    if (data.contains("mode")) mode = Tags.getIntOr(data, "mode", 0);   // dev.golem.core.data.Tags
+}
+
+@Override
+public boolean hasPermission(Player player) {
+    return player.containerMenu instanceof ContainerScrubber menu && menu.machine() == this;
+}
+
+// The screen
+CompoundTag data = new CompoundTag();
+data.putInt("mode", 2);
+GolemNetwork.sendToServer(ControlEventPayload.CODEC, new ControlEventPayload(menu.pos(), data));
+```
+
+- `hasPermission` is `false` unless you override it, and then every event is dropped without an error. Check that the
+  player's open menu belongs to this block entity.
+- `receiveControl` runs on the server thread; HBM calls `setChanged()` afterwards. Override
+  `receiveControl(Player, CompoundTag)` instead when the reaction needs the player.
+- HBM drops an event from more than 24 blocks away, larger than 16 KiB, holding a nested compound or list, or refused by
+  a protected area. Keep the tag flat.
+- `ControlEventPayload` is `com.hbm.packet.ControlEventPayload`; HBM has already declared it. Use it rather than a menu
+  button id: 1.20.1 sends a button id as one byte.
+
 Sounds: `REG.sound("alarm.ducc")` registers `<ns>:alarm.ducc`. `assets/<ns>/sounds.json` stays an authored file.
 
 Entities use `dev.golem.core.registry.Entities` to build the type on every node:
@@ -274,6 +460,31 @@ public static final Registrar.EntityHandle<EntityRideableRocket> RIDEABLE_ROCKET
         key -> Entities.build(Entities.noLoot(EntityType.Builder.<EntityRideableRocket>of(EntityRideableRocket::new,
                 MobCategory.MISC)).fireImmune().sized(2.0F, 8.0F).clientTrackingRange(63).updateInterval(1), key));
 ```
+
+The entity class extends a Golem Core base in `dev.golem.core.data` rather than vanilla's: `CompatEntity`, `CompatMob`,
+`CompatPathfinderMob`, `CompatMonster`, `CompatAnimal`, `CompatWaterAnimal`, `CompatSquid`, `CompatProjectile`,
+`CompatThrowableProjectile` and others. They keep one set of method shapes on every node.
+
+A living entity needs default attributes, or it crashes when it spawns. Declare them in `declare()`:
+
+```java title="com/ntmspace/registry/SpaceMobs.java (shortened)"
+LivingAttributes.register(MOON_COW, Cow::createAttributes);
+LivingAttributes.register(SCUTTLECRAB, EntityScuttlecrab::createAttributes);
+```
+
+`dev.golem.core.registry.LivingAttributes.register(type, () -> builder)` hands the set to each loader's own mechanism.
+A spawn egg is an item whose factory calls `dev.golem.core.world.SpawnEggs.create(type, primaryColor, secondaryColor,
+properties)`; HBM's two-layer egg sprite takes the colours as tints:
+
+```java
+public static final RegistryObject<Item> MOON_COW_EGG = REG.<Item>item("entity_moon_cow_spawn_egg",
+                p -> SpawnEggs.create(() -> MOON_COW.get(), 0xB0B0B0, 0x404040, p))
+        .transform(Presets.sprite("hbm:items/spawn_egg", "hbm:items/spawn_egg_overlay")
+                .tints(Tints.constant(0xFFB0B0B0), Tints.constant(0xFF404040)));
+```
+
+To list it in vanilla's spawn egg tab, use `Tabs.modifyEntries` on `minecraft:spawn_eggs` ([Tags and
+tabs](#tags-and-tabs)).
 
 ## Saving and syncing block entities
 
@@ -311,6 +522,26 @@ protected void saveData(DataOut output) {
 Entities do the same through `dev.golem.core.data.CompatEntity`, and world-wide state is a
 `dev.golem.core.world.CompatSavedData<T>`.
 
+Data the client needs about an entity every tick (a colour, a state) is vanilla synched entity data, defined in
+`defineData`. Golem Core's `SynchedData` stands in for vanilla's builder, whose shape changed in 1.20.5:
+
+```java title="com/ntmspace/entity/missile/EntityCombatDropPod.java (shortened)"
+private static final EntityDataAccessor<Integer> COLOR =
+        SynchedEntityData.defineId(EntityCombatDropPod.class, EntityDataSerializers.INT);
+
+@Override
+protected void defineData(SynchedData builder) {
+    builder.define(COLOR, 0);
+}
+
+public void setColor(int color) {
+    entityData.set(COLOR, color);
+}
+```
+
+Every Golem entity base has `defineData`. Synched data is not saved: write it in `saveData` too if it must survive a
+reload.
+
 ## Radiation shielding and immunity
 
 A block that stops radiation implements `com.hbm.interfaces.IRadResistantBlock`. Its `isRadResistant(level, pos)` decides
@@ -347,6 +578,7 @@ ClientRegistrations.renderers(r -> r.blockEntity(DriveProcessorBlocks.DRIVE_PROC
 | `ItemModelProperties.register(ns, name, stack -> int)` | an item model property `<ns>:<name>` for item definitions to select on |
 | `ItemModelProperties.registerSelect(ns, name, stack -> string)` | a string-valued item model property |
 | `ItemModelProperties.includeItems(propertyNs, name, itemNamespaces...)` | applies another mod's property (such as `hbm:model_state`) to your items below 26.1 |
+| `ClientTicks.onEndTick(() -> ...)` / `onStartTick` | code run once per client tick (input polling, client-side timers); client only |
 
 `HbmEntityRenderers.addExtension(sink -> sink.register(type, provider))` binds an entity renderer inside HBM's own
 renderer registration, so HBM's renderer coverage check sees it. Call it on the client before the loader registers
@@ -431,6 +663,31 @@ with the same variant. Keep a payload's id stable once released.
 Register server commands with `dev.golem.core.command.CompatCommands.server(dispatcher -> ...)` from `declare()`, and
 gate them with `dev.golem.core.command.Permissions` (`gamemasters()`, `level(int)`), which works on every node. Client
 commands use `CompatCommands.client(...)`.
+
+## Config files
+
+HBM reads `hbm.cfg` with a 1.7-format `com.hbm.config.Configuration`, and an addon can use the same class for its own
+file. NTM: Space reads `config/ntmspace.cfg` this way:
+
+```java title="com/ntmspace/config/SpaceConfig.java (shortened)"
+public static boolean showOreLocations = true;
+
+public static void load() {
+    Configuration config = new Configuration(ConfigFiles.configDir().resolve("ntmspace.cfg"));
+    config.load();
+    showOreLocations = CommonConfig.createConfigBool(config, CommonConfig.CATEGORY_GENERAL, "1.93_showOreLocations",
+            "Should ores indicate which planets they can be found on.", true);
+    config.save();
+}
+```
+
+- `com.hbm.config.CommonConfig` has `createConfigBool`, `createConfigInt`, `createConfigDouble`, `createConfigString`,
+  `createConfigIntList` and `createConfigStringList`, each `(config, category, key, comment, default)`.
+- `save()` writes every key that is missing at its default, so the file appears on first start.
+- `dev.golem.core.platform.ConfigFiles.configDir()` is the game's config folder on every loader, available from mod
+  construction on both sides. Call `load()` from `declare()`.
+- The file is read on each side separately and nothing syncs it: a value a client must agree with the server on has to
+  travel in a payload.
 
 ## Dejson: what to declare and what to author
 

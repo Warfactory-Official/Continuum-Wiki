@@ -175,6 +175,7 @@ HBM registers no listener on any of the hooks below; each exists for an addon (N
 | `explosion.ExplosionNukeCustom.ANTIMATTER` | `boolean detonate(Level level, double x, double y, double z, float amat)` | first `true` replaces 1.7's balefire stage of a custom nuke |
 | `entity.logic.EntityBalefire.TICK` | `void tick(EntityBalefire balefire, boolean finished)` | each server tick of a balefire blast, before 1.7's damage |
 | `entity.logic.EntityPlaneBase.CRASH` | `void crashed(EntityPlaneBase plane, double x, double y, double z)` | a shot-down plane hit the ground, after 1.7's blast |
+| `interfaces.ILookOverlay.PROVIDERS` | `@Nullable Data getLookOverlay(Level level, BlockPos pos, Player player)` | client; first non-null: the look-at readout for a block that is no `ILookOverlay` or answered `null` (the refueling station's tank) ([Block-info overlays](../fluids-and-networks/#block-info-overlays-computers-and-storage-cells)) |
 | `entity.logic.EntityBomber.LOOP_SOUND` | `@Nullable SoundEvent sound(EntityBomber bomber)` | client; first non-null: a bomber's engine loop |
 | `saveddata.satellites.XSatelliteRegistry.ORBITED` | `void orbited(ServerLevel level, ItemStack stack, int freq, Satellite sat)` | a satellite was created, before it is stored; copy item data into `Satellite.extra` |
 | `tileentity.machine.TileEntityMachineSatLinker.CHIP_COPY` | `boolean copy(ItemStack source, ItemStack copy)` | every listener runs each tick both chip slots hold a chip, after the frequency is copied |

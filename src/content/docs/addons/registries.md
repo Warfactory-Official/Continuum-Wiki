@@ -239,6 +239,11 @@ block, block entity, item or entity.
 | `entity.IResistanceProvider` | entity | `getCurrentDTDR(...)`: dynamic damage threshold and resistance against HBM's damage |
 | `fluid.TooltipTrait` | fluid trait | `addInfo`, `addInfoHidden` (Shift): lines on the fluid's tooltip |
 
+Three more live in `com.hbm.interfaces` and `com.hbm.blocks`: `IControlReceiver` on a block entity takes a screen's
+button events ([Buttons and controls](../registering-content/#buttons-and-controls)), `ILookOverlay` on a block gives the
+look-at readout ([Block-info overlays](../fluids-and-networks/#block-info-overlays-computers-and-storage-cells)), and
+`ITooltipProvider` on a block gives its item the Shift description ([Tooltips](../registering-content/#tooltips)).
+
 ## Converting a DE addon's worlds
 
 On 1.21.1 NeoForge, HBM converts worlds from NTM: Decentralized Edition. An addon that continues a DE addon registers a
