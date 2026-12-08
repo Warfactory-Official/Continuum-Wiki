@@ -141,8 +141,35 @@ stonecutter parameters {
 }
 ```
 
-Use loader guards (`//? if fabric {`) only for loader glue under your `platform` package. A difference between Minecraft
-versions belongs in Golem Core, not in your addon mod.
+### Stonecutter guards
+
+A guard is a special comment that keeps lines for some nodes only. Stonecutter rewrites `src/` in place for the active
+node: the branch whose condition holds is plain code, and every other branch is wrapped in `/* ... */` so the compiler
+skips it. Switching node (`Set active project to <node>` in the Gradle panel) flips them.
+
+```java
+//? if fabric {
+/*ServerLifecycleEvents.SERVER_STARTED.register(server -> MyAddon.LOG.info("up"));
+*///?} elif neoforge {
+NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> MyAddon.LOG.info("up"));
+//?} elif forge {
+/*MinecraftForge.EVENT_BUS.addListener((ServerStartedEvent event) -> MyAddon.LOG.info("up"));
+*///?}
+```
+
+This file is shown with 26.1 NeoForge active, so only the NeoForge line is live. (Server start has a hook,
+`Lifecycle.onServerStarted`, so real code would not guard it; the example only shows the syntax.) Write the other branches commented out
+exactly like this (`/*` after the opening line, `*/` before the closing `//?`); Stonecutter keeps them in that form.
+
+- A condition is a constant from `stonecutter.gradle.kts` (`fabric`, `neoforge`, `forge`, `forgelike`, `jei`, `kubejs`)
+  or a version (`//? if >=1.21 {`), combined with `&&`, `||` and `!`.
+- `//?}` closes the guard and must end its line. Do not start a guarded block with a `//` comment.
+- An `import` used only in one branch is guarded the same way, or the class is written out in full inside the branch.
+- After adding a guard, run `Refresh active project` if the build still sees the old text.
+
+Use loader guards for loader glue: your `platform` classes, and a listener for a loader event that no
+[hook](../hooks/#where-listeners-go) covers. Do not guard on Minecraft versions: a difference between versions belongs
+in Golem Core, not in your addon mod.
 
 ## gradle.properties
 

@@ -24,8 +24,9 @@ public void declare() {
 }
 ```
 
-Look for the event in HBM's hooks and in [Golem Core's hooks](#golem-core-hooks) below first. For one that has no hook,
-listen on each loader behind a Stonecutter guard, as NTM: Space does for logging out:
+Look for the event in HBM's hooks and in [Golem Core's hooks](#golem-core-hooks) below first; a player logging in,
+for example, is `Lifecycle.onPlayerJoin((player, firstTime) -> ...)`. For one that has no hook, listen on each loader
+behind a [Stonecutter guard](../project-setup/#stonecutter-guards), as NTM: Space does for logging out:
 
 ```java title="com/ntmspace/client/CelestialTimeClient.java (shortened)"
 //? if fabric {
