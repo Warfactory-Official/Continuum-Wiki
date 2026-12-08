@@ -243,6 +243,23 @@ block entities without any call.
 
 ### Block-info overlays, computers and storage cells
 
+- **HBM's look-at readout.** The text box beside the crosshair that HBM machines show comes from
+  `com.hbm.interfaces.ILookOverlay` on the block. `getLookOverlay(level, pos, player)` returns
+  `new ILookOverlay.Data(title, titleColor, backgroundColor, lines)` (colours RGB, lines may hold `ChatFormatting` codes),
+  or `null` for no box. It runs on the client while the player looks at the block, so read only what the block
+  entity already syncs (`serialize`/`deserialize`). For a block you do not own, register a provider on the client with
+  `ILookOverlay.PROVIDERS.register((level, pos, player) -> ...)`; the first non-null answer wins.
+
+  ```java title="com/ntmspace/block/atmosphere/AtmoTower.java (shortened)"
+  @Override
+  public ILookOverlay.Data getLookOverlay(Level level, BlockPos pos, Player player) {
+      if (!(MultiblockSurface.coreEntity(level, pos) instanceof TileEntityAtmoTower tower)) return null;
+      List<String> text = new ArrayList<>();
+      text.add(ChatFormatting.GREEN + "Power: " + BobMathUtil.getShortNumber(tower.power) + "HE");
+      return new ILookOverlay.Data(getName().getString(), 0xffff00, 0x404000, text);
+  }
+  ```
+
 - **Jade.** Golem Core's `dev.golem.core.info.BlockInfo` declares overlay lines without naming Jade:
   `BlockInfo.gauges(Class<T> type, (be, out) -> out.accept(Gauge.of(label, value, max, unit, fromColor, toColor)))`,
   `BlockInfo.tanks(type, (be, out) -> out.accept(new Tank(fluid, mB, capacity)))` and `BlockInfo.redirect((level, pos) ->

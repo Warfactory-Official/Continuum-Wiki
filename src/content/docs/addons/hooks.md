@@ -9,6 +9,38 @@ Every callback HBM and Golem Core offer is a `dev.golem.core.hook.Hook<T>`: one 
 listeners, called in a defined order. Use a hook for a small change in behaviour; use
 [substitution](../substitution/) to rewrite a block.
 
+## Where listeners go
+
+Shared code never subscribes to a loader's event bus: there is no `@SubscribeEvent` or `NeoForge.EVENT_BUS` in the one
+source tree. You register on a hook instead, from `declare()` (or your client set-up for client hooks), and it fires on
+every loader and version:
+
+```java
+@Override
+public void declare() {
+    BlockBreaks.onBreak((player, level, pos, state) -> MyAddon.LOG.info("{} broke {}", player.getName().getString(), state));
+    Lifecycle.onServerStarted(server -> MyAddon.LOG.info("server up"));
+    HbmEvents.MACHINE_RECIPE_COMPLETED.register(event -> { /* ... */ });
+}
+```
+
+Look for the event in HBM's hooks and in [Golem Core's hooks](#golem-core-hooks) below first. For one that has no hook,
+listen on each loader behind a Stonecutter guard, as NTM: Space does for logging out:
+
+```java title="com/ntmspace/client/CelestialTimeClient.java (shortened)"
+//? if fabric {
+/*ClientPlayConnectionEvents.DISCONNECT.register((connection, client) -> CelestialTimeSync.applyClient(1));
+*///?} elif neoforge {
+NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> CelestialTimeSync.applyClient(1));
+//?} elif forge {
+/*MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> CelestialTimeSync.applyClient(1));
+*///?}
+```
+
+A mod-bus event (registration, set-up) goes in your `platform/neoforge` or `platform/forge` class instead, on the bus the
+`@Mod` constructor receives, as [Testing](../testing/#registering-per-loader) does for GameTests. If you need the same
+guard in two places, the hook is missing: ask for it in Golem Core rather than repeating the guard.
+
 ## The Hook model
 
 ```java
