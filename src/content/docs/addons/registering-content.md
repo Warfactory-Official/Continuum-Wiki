@@ -722,8 +722,12 @@ assets/ntmspace/models/block/vinyl_vine.json
   hand-written machine recipe in `data/<ns>/recipe/` counts too. Other data folders (`value_maps`, `fluid_property`,
   `recipe_removals`, `dimension`, `structure`, ...) are not owned. The `dejsonOwnership` task fails the
   build on an unlisted authored file, and on a listed path that no longer exists.
-- An authored file at a declared path silently wins over the declaration. When you take a file back, delete its
-  declaration in the same change.
+- An authored file at a declared path must say the same as the declaration, or the build stops with `N declaration(s)
+  disagree with the file they stand in for:`, followed by each path, what the chain declared and what the file says.
+  It usually means a chain declares a model, blockstate, loot table or recipe (`.transform(...)`, `.loot(...)`,
+  `.icon(...)`) that also exists as a hand-written file under `src/main/resources`. Keep one: delete the file to let the
+  declaration write it, or delete the declaration and list the file in `dejson-authored.txt`. A texture Dejson writes
+  reports `PNG pixels differ` or `PNG dimensions differ` the same way.
 - `golem.build.dejson.unownedFolders` in `gradle.properties` leaves folders that hold no models (exported animations)
   out of the ownership check.
 - Run `:26.1-neoforge:dejsonVerify` after declaring: it is the check that every declared texture exists.
