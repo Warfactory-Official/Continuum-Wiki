@@ -726,7 +726,9 @@ assets/ntmspace/models/block/vinyl_vine.json
   disagree with the file they stand in for:`, followed by each path, what the chain declared and what the file says.
   It usually means a chain declares a model, blockstate, loot table or recipe (`.transform(...)`, `.loot(...)`,
   `.icon(...)`) that also exists as a hand-written file under `src/main/resources`. Keep one: delete the file to let the
-  declaration write it, or delete the declaration and list the file in `dejson-authored.txt`. A texture Dejson writes
+  declaration write it, or delete the declaration and list the file in `dejson-authored.txt`. A Blockbench model is
+  always the second case: declare the block with `Presets.statesOnly(Variants.simple())` (or another `Variants`
+  dispatch), which writes only the blockstate and points it at your file. A texture Dejson writes
   reports `PNG pixels differ` or `PNG dimensions differ` the same way.
 - `golem.build.dejson.unownedFolders` in `gradle.properties` leaves folders that hold no models (exported animations)
   out of the ownership check.
