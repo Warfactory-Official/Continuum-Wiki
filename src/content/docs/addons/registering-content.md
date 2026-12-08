@@ -596,6 +596,29 @@ A block entity renderer implements `dev.golem.core.render.CompatBER<T, S>` (`ext
 `submit`). A machine model extends `dev.golem.core.render.gem.GemBER<T, S>` and declares its model once in `setup`, so
 GemRender can instance it.
 
+### Connected textures
+
+Golem Core's `dev.golem.core.render.ConnectedTextures` joins the textures of neighbouring full-cube blocks, the way 1.7's
+glass and deco blocks did, on every node and under Sodium/Embeddium. Register the block from your client set-up:
+
+```java
+ConnectedTextures.register(MyBlocks.FRAME_GLASS::get,
+        state -> new String[]{"myaddon:blocks/frame_glass", "myaddon:blocks/frame_glass_ct"},
+        (level, pos, self, neighbour) -> neighbour.getBlock() == self.getBlock());
+```
+
+- The block keeps its ordinary model (`Presets.cubeAll()` over the base texture). Items stay unconnected, as in 1.7.
+- The second texture is the `_ct` sheet: twice the base size, four full faces in a 2x2 grid. Top left: joined on all
+  sides. Top right: joined above and below only. Bottom left: joined left and right only. Bottom right: joined on all
+  four edges but not at a corner (the inner corner). The base texture is the unjoined face. HBM's `deco_lead.png` and
+  `deco_lead_ct.png` are a working pair to copy.
+- The last argument decides what joins: here, the same block. Return `true` for any neighbour it should merge with
+  (two blocks that join each other each name the other).
+- A face that differs per side takes `(ConnectedTextures.FaceSheets) (state, face) -> new String[]{base, ct}`.
+- Ship no `"ctm"` or `"fusion"` metadata and no OptiFine `.properties` for the block: other connected-texture mods would
+  wrap it a second time.
+- On 1.20.1 Fabric it needs Indium beside Sodium, like every chunk-model feature.
+
 ### Looks that depend on the world
 
 A block whose look depends on where it stands (a paint, connections, nozzles) belongs in the chunk mesh, never in a block
