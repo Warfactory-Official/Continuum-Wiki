@@ -19,8 +19,8 @@ public final class {{className}}Tabs {
             DeferredRegister.create(() -> Registries.CREATIVE_MODE_TAB, {{className}}.MOD_ID);
 
     private static final List<RegistryObject<? extends Item>> MAIN_ITEMS = new ArrayList<>();
-    /** List an item here with {@code .tab({{className}}Tabs.MAIN)} on its chain. */
-    public static final TabTarget MAIN = MAIN_ITEMS::add;
+    /** The tab as a chain sees it: {@code .tab({{className}}Tabs.MAIN)} adds the item to this tab's list. */
+    public static final TabTarget MAIN = item -> MAIN_ITEMS.add(item);
 
     public static final RegistryObject<CreativeModeTab> MAIN_TAB = TABS.register("main", () ->
             CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
