@@ -212,6 +212,10 @@ HBM registers no listener on any of the hooks below; each exists for an addon (N
 | `entity.logic.EntityBomber.LOOP_SOUND` | `@Nullable SoundEvent sound(EntityBomber bomber)` | client; first non-null: a bomber's engine loop |
 | `saveddata.satellites.XSatelliteRegistry.ORBITED` | `void orbited(ServerLevel level, ItemStack stack, int freq, Satellite sat)` | a satellite was created, before it is stored; copy item data into `Satellite.extra` |
 | `tileentity.machine.TileEntityMachineSatLinker.CHIP_COPY` | `boolean copy(ItemStack source, ItemStack copy)` | every listener runs each tick both chip slots hold a chip, after the frequency is copied |
+| `entity.logic.EntityNukeExplosionMK5.RAY` | `@Nullable IExplosionRay create(Level level, int x, int y, int z, int strength, int radius)` | first non-null: another mod's crater rays for a nuclear blast, in place of HBM's `ExplosionNukeRayBatched` |
+| `particle.helper.ExplosionCreator.INTERCEPT` | `boolean draw(Level level, double x, double y, double z, Size size)` | first `true`: your mod drew the small, standard or large explosion effect itself and HBM sends none |
+| `tileentity.machine.TileEntityMachineTeleporter.SENT` | `void sent(Entity entity, ServerLevel destination, Vec3 exit)` | each entity a teleporter sent |
+| `handler.DroppedItemHooks` before-tick | `Consumer<ItemEntity>` | each dropped item before vanilla's physics, both sides (check `level.isClientSide()`); register with `DroppedItemHooks.onBeforeTick` |
 
 **Neutron activation.** `util.ContaminationUtil.registerNeutronSystem(system)` installs the one neutron-activation
 policy (NTM: Space's). It is not a hook: a second call throws.
@@ -277,6 +281,9 @@ hook field.
 | `data.DataFiles.AFTER_REFRESH` / `AFTER_SYNC` | `Consumer<MinecraftServer>` / `BiConsumer<MinecraftServer, List<ServerPlayer>>` | after data files are re-read / sent to players |
 | `platform.Lifecycle.PLAYER_JOIN` | `void joined(ServerPlayer player, boolean firstTime)` | register with `Lifecycle.onPlayerJoin` |
 | `platform.Lifecycle.ENTITY_LOAD` | `BiConsumer<Entity, ServerLevel>` | register with `Lifecycle.onEntityLoad` |
+| `world.Smelts.TAKE` | `BiConsumer<Player, ItemStack>` | a player took a smelting result, server side (1.7 `ItemSmeltedEvent`); register with `Smelts.onTake`. A furnace output slot of your own calls `Smelts.taken(player, stack)` |
+| `world.Protection.PROVIDERS` | `Protection.Provider` (`coverage`, `mayAlter(level, pos, source, cause)`, `mayHarm(level, victim, source, hazard)`) | for a land-protection mod: any objection stops an explosion, fire, fluid, radiation, terraforming or placement (`Cause`) from changing a block, or a radiation, contamination, gas, fire or blast `Hazard` from hurting an entity. Register with `Protection.register`. Code that changes the world asks `Protection.mayAlter` / `mayHarm`, or one `Protection.gate(level, source, cause)` per operation |
+| `world.ComponentIngredient.DISPLAY` | `Consumer<ItemStack>` | completes a recipe viewer's display stack for a component ingredient with data your mod derives from the components (a tint) |
 
 `Lifecycle` also has `onServerStarting`, `onServerStarted`, `onServerStopping`, `onServerTick`, `onBeforeLevelTicks`,
 `onLevelUnload`, `onChunkLoad`,
@@ -310,10 +317,18 @@ BlockPos soilPos, BlockState soil, BlockState plant)` returns a `Verdict` (1.7 `
 | `client.Lightmaps.MODIFIERS` | `Lightmaps.Modifier` (`active(ClientLevel)`, `add(ClientLevel, int block, int sky, int[] rgb)`) | light map changes; register with `Lightmaps.register` |
 | `client.Capes.PROVIDERS` | `@Nullable Identifier cape(UUID id, String name)` | player capes; register with `Capes.register` |
 | `client.AttackInput.GUARDS` | `BooleanSupplier` | attack clicks only swing while any answers `true`; register with `AttackInput.consumeWhile` |
+| `client.UseInput` captures | `BooleanSupplier` guard, `Runnable` click | while the guard holds, each use click runs the handler instead of using an item, block or entity; register with `UseInput.takeWhile(guard, click)` |
+| `client.ScrollInput` captures | `BooleanSupplier` guard, `DoubleConsumer` scroll | while the guard holds and no screen is open, the mouse wheel runs the handler (notches, positive up) and the hotbar stays put; register with `ScrollInput.takeWhile(guard, scroll)` |
+| `render.BodyAnimations.BENDS` | `@Nullable Matrix4fc bend(HumanoidPose pose, Limb limb)` | first non-null: bends a limb at its joint (elbow, knee, waist) for limb-animation mods; register during client set-up |
+| `net.ClientSessions.START` / `END` | `Consumer<ClientSessions.Session>` | the client's connection to a server began or ended; reset per-server client state here |
+| `net.Configurations.CLIENT_APPLIED` | `BiConsumer<GolemCodec<?>, ClientSessions.Session>` | the client applied a configuration-phase payload (declared with `Configurations.declareTask`, handled with `registerClient`) |
 | `render.BlockOutlines.SUPPRESSORS` | `BooleanSupplier` | skips vanilla's block outline while any answers `true`; register with `BlockOutlines.suppressWhen` |
 | `render.BlockOutlines.SHAPES` | `@Nullable VoxelShape outline(Level level, BlockPos pos, BlockState state)` | replaces the hovered block's outline (a whole multiblock), null keeps its own; register with `BlockOutlines.replaceShape` |
 | `render.Skyboxes.SKYBOXES` | `Skyboxes.Skybox` | see [Dimensions](../dimensions/) |
 | `world.Skies.MODIFIERS` | `Skies.Modifier` | see [Dimensions](../dimensions/) |
+
+On 26.1, `world.WorldAttributes.LAYERS` (`BiConsumer<Level, EnvironmentAttributeSystem.Builder>`) adds layers to
+vanilla's environment attributes; it exists only on the 26.1 nodes, so shared code cannot use it.
 
 `client.Fov.current()` returns the current field of view on every node. `client.PlayerRenderHooks.flightPose(predicate)`
 draws a player fall-flying while the predicate holds.
