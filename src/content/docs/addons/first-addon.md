@@ -134,7 +134,7 @@ public final class MyTabs {
             DeferredRegister.create(() -> Registries.CREATIVE_MODE_TAB, MyAddon.MOD_ID);
 
     private static final List<RegistryObject<? extends Item>> MAIN_ITEMS = new ArrayList<>();
-    public static final TabTarget MAIN = MAIN_ITEMS::add;
+    public static final TabTarget MAIN = item -> MAIN_ITEMS.add(item);
 
     public static final RegistryObject<CreativeModeTab> MAIN_TAB = TABS.register("main", () ->
             CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
