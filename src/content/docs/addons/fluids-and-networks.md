@@ -285,8 +285,7 @@ block entities without any call.
 
 HBM's conductor networks (power, fluid, pneumatic tubes) share one graph engine, `com.hbm.uninos.graph.LevelNodeGraph`.
 It is saved with the level and stores a straight run of conductors as one segment, so a network type does not subclass
-it: it plugs in through `IGraphProvider<D>`, and its per-tick distribution is a class of its own. These classes are
-not stable API yet and may change between releases.
+it: it plugs in through `IGraphProvider<D>`, and its per-tick distribution is a class of its own.
 
 `com.hbm.uninos.PneumaticGraph` with `PneumaticGraphProvider` is the smallest example to copy:
 
