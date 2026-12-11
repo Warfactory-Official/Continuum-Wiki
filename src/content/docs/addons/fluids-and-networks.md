@@ -292,9 +292,9 @@ it: it plugs in through `IGraphProvider<D>`, and its per-tick distribution is a 
 1. A record `D` for what one conductor carries, with a `Codec<D>` (an empty singleton is fine).
 2. An `IGraphProvider<D>`: `createData(state)`, `dataCompatible(a, b)` (whether two blocks join) and `dataCodec()`;
    optionally `rateOf`/`hasTieredRates` for throughput caps and `onNetsMerged` for per-net state.
-3. Get the graph with `LevelNodeGraph.getOrCreate(level, MyProvider.INSTANCE, "mymod_thing_graph")`. This also
-   hooks it into HBM's chunk load and unload handling. The save key is always `hbm:<name>`, so prefix the name with
-   your mod id.
+3. Get the graph with `LevelNodeGraph.getOrCreate(level, MyProvider.INSTANCE, "mymod:thing_graph")`. The id is the
+   graph's saved-data id, so use your own namespace (a bare name is saved under `hbm`). This also hooks it into HBM's
+   chunk load and unload handling.
 4. Blocks call `graph.addNode(pos.asLong(), data, 0x3F)` (the six open faces) when placed or loaded, and in
    `setRemoved` call `removeNode` only if `LevelNodeGraph.blockWentWithIt(this)`, or a chunk unload splits the net.
    A receiving block marks itself with `setSelfEndpoint(pos.asLong(), true)`.
