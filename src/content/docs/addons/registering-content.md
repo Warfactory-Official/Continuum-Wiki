@@ -279,6 +279,29 @@ A block item of your own class extends `dev.golem.core.world.CompatBlockItem`, w
 swords and armour have `CompatToolItem`, `CompatSwordItem` and `CompatArmorItem`; a tool tier is
 `ToolTier.of(..., () -> repairTag)`.
 
+### Item components
+
+Data an item stack carries (a charge, a mode, a stored stack) is a Golem Core `dev.golem.core.data.GolemComponent`: a
+real data component on 1.21.1 and newer, namespaced item NBT on 1.20.1, with the same calls on every node. Declare it as
+a static field in a class your `declare()` loads; Golem Core registers it with your other registers.
+
+```java title="com/ntmspace/registry/AtmosphereContent.java (shortened)"
+public static final GolemComponent<Integer> PLSS_FUEL = GolemComponent.integer(NtmSpace.MOD_ID, "plss_fuel");
+```
+
+| Factory | Value |
+|---|---|
+| `integer(ns, name)`, `longValue`, `floatValue`, `string` | one number or string |
+| `compound(ns, name)` | a `CompoundTag` |
+| `itemStack(ns, name)` | one stack with all its data |
+| `of(ns, name, codec)` | any value with a `Codec`; give records `equals` (records do) |
+| `of(ns, name, () -> codec)` | the same, for a codec built on registry codecs such as `ItemStack.CODEC`, which 1.20.1 cannot build in Dejson's plain JVM |
+
+Read and write it on a stack with `get(stack)` (an `Optional`), `getOr(stack, fallback)`, `has`, `set(stack, value)`,
+`update(stack, fallback, value -> ...)` and `remove`. `appliedTo(properties, value)` gives an item a default value
+(on 1.20.1 it does nothing). The id `<ns>:<name>` is the save format: never rename it after a release, and never store a
+registry's numeric id in it, only names.
+
 ### Tooltips
 
 HBM hides long descriptions behind Shift. `com.hbm.blocks.StandardInfo.add(tooltip, key)` adds the yellow lines `key.0`,
@@ -296,6 +319,53 @@ block first. Any other block-side lines come from Golem Core's `dev.golem.core.w
   "block.myaddon.scrubber.desc.1": "Needs 100 HE/t"
 }
 ```
+
+### Item models that change with the stack
+
+An item shows a different model per component value through a `select` in its item definition, written on 26.1 and
+converted for older nodes. `Presets.shares(...)` cannot do this: it states one fixed model, and Dejson refuses it next
+to a `definition`. Three parts:
+
+1. In your client set-up, register a property that reads the stack and returns a case name:
+
+   ```java
+   ItemModelProperties.registerSelect(MyAddon.MOD_ID, "mode",
+           stack -> MyComponents.MODE.getOr(stack, 0) == 1 ? "on" : "off");
+   ```
+
+2. On the item's chain, give the item a model of its own and the definition that picks between the cases:
+
+   ```java
+   public static final RegistryObject<Item> SCANNER = REG.simpleItem("scanner", p -> p.stacksTo(1))
+           .icon(d -> d.models(Models.parented("myaddon:block/scanner", Slots.EMPTY))
+                   .definition(ItemModels.select("myaddon:mode")
+                           .when("on", ItemModels.model("myaddon:block/scanner_on"))
+                           .fallback(ItemModels.model("myaddon:item/scanner"))));
+   ```
+
+3. List the property in `gradle.properties`, comma-separated after HBM's:
+
+   ```properties
+   golem.build.legacyAssets.selectProperties=hbm:model_state,myaddon:mode
+   ```
+
+- Below 1.21.4 there are no item definitions: `legacy-assets` writes the item's own model, `models/item/<path>.json`
+  (parented on the fallback when you declare none), and turns the select into overrides on it. It skips a select whose
+  property is not listed in step 3 or that has no `fallback`, and the item then always shows its fallback there.
+- `models(...)` is optional: `Models.parented(model, Slots.EMPTY)` names the item's own model explicitly. For sprite
+  items, declare every case instead with `Models.group().and("", Models.generated(...)).and("_on", ...)`; the `""`
+  entry is the item's own model.
+- `ItemModels.select` names the property as `<ns>:<name>`, the id you registered. `fallback` covers a stack without the
+  component and any value with no case; point it at the item's own model.
+- A numeric property is `ItemModelProperties.register(ns, name, stack -> int)`, its cases `when("1", ...)`.
+- A component that changes while the item is held needs `HeldItems.ignoreComponent(MyComponents.MODE)`
+  (`dev.golem.core.world.HeldItems`), or the hand re-equips on every change.
+
+HBM itself uses one property for all such items, `hbm:model_state`, which your items can share instead of step 1: the
+item (or the block of a plain block item) implements `com.hbm.items.ModelState`, whose `modelState(stack)` returns the
+case number, and the definition selects on `hbm:model_state` with cases `"1"`, `"2"`, ... Below 26.1 the property
+reaches your items only after `ItemModelProperties.includeItems("hbm", "model_state", MyAddon.MOD_ID)` in your client
+set-up; the template's `gradle.properties` already lists it.
 
 ## Block entities, menus, sounds and entities
 

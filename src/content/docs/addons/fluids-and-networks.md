@@ -146,6 +146,15 @@ The interfaces are in `com.hbm.api.fluidmk2` and `com.hbm.api.energymk2`.
 
 Pressure ranges from 0 to `IFluidUserMK2.HIGHEST_VALID_PRESSURE` (5).
 
+A network serves each pressure on its own: a provider whose tank is at 2 PU feeds only receivers at 2 PU, as in 1.7. An
+addon machine that should also feed lower pressures (a 2 PU tank filling a 0 PU barrel) overrides
+`providesToLowerPressure(type)` on `IFluidProviderMK2` to return `true`. With `IFluidStandardSenderMK2` that is the only
+override needed: its tanks are then offered at their own pressure and every lower one, and drawing at a lower pressure
+drains them. The network serves receivers at the provider's own pressure first, then what is left steps down, and
+re-reads the provider before each pressure so no fluid is delivered twice. A provider that writes its own
+`getFluidAvailable(type, pressure)` must offer its stock at every pressure up to its own for this to work. HBM's own
+machines never step down.
+
 ### Power interfaces
 
 | Interface | Methods |
@@ -271,3 +280,27 @@ block entities without any call.
   `IPeripheral` per position and side.
 - **AE2 cells.** `dev.golem.core.storage.CellContents.items(cell)` lists what an AE2 storage or portable cell holds
   (`Stored(type, count)`), empty without AE2 (HBM uses it to make cells radioactive).
+
+## Your own network type
+
+HBM's conductor networks (power, fluid, pneumatic tubes) share one graph engine, `com.hbm.uninos.graph.LevelNodeGraph`.
+It is saved with the level and stores a straight run of conductors as one segment, so a network type does not subclass
+it: it plugs in through `IGraphProvider<D>`, and its per-tick distribution is a class of its own. These classes are
+not stable API yet and may change between releases.
+
+`com.hbm.uninos.PneumaticGraph` with `PneumaticGraphProvider` is the smallest example to copy:
+
+1. A record `D` for what one conductor carries, with a `Codec<D>` (an empty singleton is fine).
+2. An `IGraphProvider<D>`: `createData(state)`, `dataCompatible(a, b)` (whether two blocks join) and `dataCodec()`;
+   optionally `rateOf`/`hasTieredRates` for throughput caps and `onNetsMerged` for per-net state.
+3. Get the graph with `LevelNodeGraph.getOrCreate(level, MyProvider.INSTANCE, "mymod_thing_graph")`. This also
+   hooks it into HBM's chunk load and unload handling. The save key is always `hbm:<name>`, so prefix the name with
+   your mod id.
+4. Blocks call `graph.addNode(pos.asLong(), data, 0x3F)` (the six open faces) when placed or loaded, and in
+   `setRemoved` call `removeNode` only if `LevelNodeGraph.blockWentWithIt(this)`, or a chunk unload splits the net.
+   A receiving block marks itself with `setSelfEndpoint(pos.asLong(), true)`.
+5. Your own server tick listener does the distribution: call `graph.applyCompiledSwaps()`, then loop over
+   `graph.networks()`.
+
+A network that does nothing per tick and only answers "what am I connected to?" needs none of this: a cached flood
+fill does it, as `com.hbm.uninos.networkproviders.RebarNetwork` shows.
