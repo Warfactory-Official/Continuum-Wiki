@@ -644,6 +644,7 @@ ClientRegistrations.renderers(r -> r.blockEntity(DriveProcessorBlocks.DRIVE_PROC
 | `ClientRegistrations.particles(p -> p.register(type, provider))` | a particle provider |
 | `Hud.addLast(ns, path, graphics -> ...)` | a HUD overlay drawn after vanilla's HUD |
 | `Hud.addBeforeChat(ns, path, graphics -> ...)` | a HUD overlay drawn below chat |
+| `Hud.addCameraOverlay(ns, path, graphics -> ...)` | a fullscreen overlay drawn under the crosshair and hotbar, like the pumpkin blur |
 | `KeyMappings.register(ns, translationKey, glfwKey, categoryPath)` | a key binding; returns a `KeyMapping` to poll with `isDown()` / `consumeClick()` |
 | `ItemModelProperties.register(ns, name, stack -> int)` | an item model property `<ns>:<name>` for item definitions to select on |
 | `ItemModelProperties.registerSelect(ns, name, stack -> string)` | a string-valued item model property |
