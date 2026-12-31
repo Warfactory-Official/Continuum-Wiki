@@ -215,8 +215,10 @@ public class TileEntityAirScrubber extends TileEntityMachineBase implements IFlu
 
 ### Other mods
 
-HBM's ducts deliver into other mods' tanks themselves (`com.hbm.capability.ForeignFluidReceiver`): receive only, at
-pressure 0, so a duct never pulls from a foreign tank. Cables likewise feed other mods' energy machines.
+HBM's ducts fill and draw from other mods' tanks themselves (`com.hbm.capability.ForeignFluidReceiver`), at pressure 0. A
+handler that both takes and gives acts like an HBM tank in buffer mode: it feeds machines that need more than the network
+supplies, and otherwise evens out with the buffer tanks on it. One that only takes is filled, one that only gives is
+drawn from. Cables likewise serve other mods' energy machines.
 
 For other mods' cables to reach your machine's power, its block implements `com.hbm.capability.ICapabilityBlock` and
 returns `MachineCaps.of(MY_BE).powerIn().fe()` (or `.powerOut()`) from `caps()`.

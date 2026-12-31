@@ -645,6 +645,7 @@ ClientRegistrations.renderers(r -> r.blockEntity(DriveProcessorBlocks.DRIVE_PROC
 | `Hud.addLast(ns, path, graphics -> ...)` | a HUD overlay drawn after vanilla's HUD |
 | `Hud.addBeforeChat(ns, path, graphics -> ...)` | a HUD overlay drawn below chat |
 | `Hud.addCameraOverlay(ns, path, graphics -> ...)` | a fullscreen overlay drawn under the crosshair and hotbar, like the pumpkin blur |
+| `ConnectedTextures.register(block, state -> new String[]{base, sheet}, (level, pos, self, neighbour) -> ...)` | connected textures from a base texture and its `_ct` sheet (4x4 quarters, twice the base's size); cubes, stairs, slabs and other box-shaped models. The model must use the base texture; faces on other textures and slanted faces stay as they are |
 | `KeyMappings.register(ns, translationKey, glfwKey, categoryPath)` | a key binding; returns a `KeyMapping` to poll with `isDown()` / `consumeClick()` |
 | `ItemModelProperties.register(ns, name, stack -> int)` | an item model property `<ns>:<name>` for item definitions to select on |
 | `ItemModelProperties.registerSelect(ns, name, stack -> string)` | a string-valued item model property |

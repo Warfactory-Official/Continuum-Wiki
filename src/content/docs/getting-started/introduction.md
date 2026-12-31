@@ -93,7 +93,8 @@ NTM - Continuum works with these mods when they are installed. None of them is r
 | TerraFirmaCraft | Bedrock ore and oil in TFC biomes | wherever it runs |
 
 Other mods' pipes, importers and storage buses reach HBM machines through the loader's item and fluid capabilities, from
-the faces a hopper or a duct would use. Energy crosses as FE (Team Reborn Energy on Fabric), 5 HE to 1 FE by default.
+the faces a hopper or a duct would use. HBM's fluid ducts fill and draw from other mods' tanks, on any side the other mod
+allows; such a tank works like an HBM tank in buffer mode. Energy crosses as FE (Team Reborn Energy on Fabric), 5 HE to 1 FE by default.
 Any mod's fluid works in HBM's tanks and ducts (see [Fluids are vanilla
 fluids](../concepts/#fluids-are-vanilla-fluids)).
 
