@@ -191,7 +191,7 @@ Smaller tables HBM keeps in code, each with a public method to add to it. Call t
 | A furnace fuel | a `neoforge:furnace_fuels` data map for NeoForge (Dejson: `dev.golem.core.dejson.DataMaps.furnaceFuels().burnTime(id, ticks)` then `.register()`), plus `dev.golem.core.registry.Fuels.register(Map<? extends Supplier<? extends Item>, Integer>)` from `registered()` for Fabric and Forge (a no-op on NeoForge) |
 | A plushie that HBM's presses squash | a block entity extending `com.hbm.tileentity.deco.TileEntityPressablePlushie` |
 | A 1.7 tile entity in your bundled NBT structures | `world.gen.nbt.LegacyStructureTiles.registerDataMigration(String tileId, UnaryOperator<CompoundTag> migration)`, by 1.7 tile id |
-| A machine as a CC: Tweaked peripheral | `com.hbm.api.computer.ComputerComponents.register(Class<BE> type, String name, Map<String, Method<BE>> methods, Supplier<? extends Block>... blocks)`; `Method.call(machine, arguments)` returns the result array. One component per block entity class |
+| A machine as a CC: Tweaked peripheral and OpenComputers component | `com.hbm.api.computer.ComputerComponents.register(Class<BE> type, String name, Map<String, Method<BE>> methods, Supplier<? extends Block>... blocks)`; `Method.call(machine, arguments)` returns the result array. One component per block entity class |
 
 Client side:
 

@@ -274,10 +274,12 @@ block entities without any call.
   `BlockInfo.tanks(type, (be, out) -> out.accept(new Tank(fluid, mB, capacity)))` and `BlockInfo.redirect((level, pos) ->
   corePos)` (a multiblock part shows its core). Call from `declare()`. HBM declares power for every
   `IEnergyHandlerMK2` and tanks for every `IFluidUserMK2`, so a machine on HBM's interfaces gets them with no call.
-- **CC: Tweaked.** Register a block entity's methods with `ComputerComponents.register` (see
-  [Registries](../registries/#other-extension-points)); HBM exposes every registered block. For a peripheral of your own,
-  `dev.golem.core.computer.PeripheralExposure.exposeBlocks(ports, blocks)` takes a `PeripheralPorts` that returns an
-  `IPeripheral` per position and side.
+- **CC: Tweaked and OpenComputers.** Register a block entity's methods with `ComputerComponents.register` (see
+  [Registries](../registries/#other-extension-points)). The same registration is a CC: Tweaked peripheral on every node
+  and an OpenComputers: Rebooted component on 1.21.1 NeoForge, and does nothing without either mod. On a multiblock,
+  computers reach it at the core and at the cells that take power or fluid. To decide the positions and sides yourself,
+  `dev.golem.core.computer.Computers.expose(ports, blocks)` takes a `ComputerPorts` that returns a `ComputerComponent`
+  per position and side.
 - **AE2 cells.** `dev.golem.core.storage.CellContents.items(cell)` lists what an AE2 storage or portable cell holds
   (`Stored(type, count)`), empty without AE2 (HBM uses it to make cells radioactive).
 
